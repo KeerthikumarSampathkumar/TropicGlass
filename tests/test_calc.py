@@ -3,7 +3,7 @@ import pytest
 from scipy import stats as sp
 
 from pipeline import stats
-from pipeline.analyse import city_trend, compare_seasons, volcanic_years
+from pipeline.analyse import city_trend, compare_seasons, departures, volcanic_years
 from pipeline.phases import classify
 from pipeline.seasons import SEASONS, annual, months, seasonal
 
@@ -139,3 +139,32 @@ def test_rain_trend_caused_by_the_1987_jump_is_downgraded():
 
 def test_volcanic_years():
     assert volcanic_years([[1991, -0.53], [1992, -1.7], [2022, -0.04]]) == [1991, 1992]
+
+
+def test_overall_link_uses_strength_and_shares_the_correction():
+    rng = np.random.default_rng(8)
+    roni = {s: {y: float(rng.normal()) for y in YEARS} for s in SEASONS}
+    phase = {s: {y: "neutral" for y in YEARS} for s in SEASONS}  # no group comparison possible
+    linked = {f"{y}-{m:02d}": max(0.0, 3 + roni["JJA"][y] + rng.normal(0, 0.3)) for y in YEARS for m in range(1, 13)}
+    row = compare_seasons(linked, "rain", phase, [], None, roni)[6]
+    assert row["link"]["r"] > 0.7 and row["link"]["status"] == "signal_unchecked"
+    assert row["el_nino"]["status"] == "too_few"
+    noise = {k: float(rng.gamma(4, 1)) for k in linked}
+    assert all(r["link"]["status"] == "no_signal" for r in compare_seasons(noise, "rain", phase, [], None, roni))
+
+
+def test_trend_is_mixed_when_datasets_differ_a_lot_in_size():
+    rng = np.random.default_rng(9)
+    make = lambda slope: {f"{y}-{m:02d}": 4 + slope * (y - 1981) + rng.normal(0, 0.1) for y in YEARS for m in range(1, 13)}
+    assert city_trend(make(0.05), "rain", make(0.045))["status"] == "signal"
+    assert city_trend(make(0.05), "rain", make(0.015))["status"] == "mixed"
+
+
+def test_departures_compare_with_1991_2020_and_keep_gaps():
+    s = {f"{y}-{m:02d}": 10.0 for y in YEARS for m in range(1, 13)}
+    for m in ("2025-06", "2025-07", "2025-08"):
+        s[m] = 12.0
+    d = departures(s, "temp")
+    assert d[(2025 - 1981) * 12 + 6] == 20 and d[(2024 - 1981) * 12 + 6] == 0
+    assert d[0] is None  # Dec 1980 is not in the data
+    assert all(v is None for v in departures({k: 0.1 for k in s}, "rain"))

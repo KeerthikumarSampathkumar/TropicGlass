@@ -1,9 +1,10 @@
 import { ribbon } from '../charts';
-import { load, type City, type EnsoFile } from '../data';
+import { load, type City, type EnsoFile, type GlobeFile } from '../data';
 import { dataTable, h } from '../dom';
-import { SEASONS, seasonYear, signed } from '../format';
+import { SEASONS, seasonName, seasonYear, signed } from '../format';
+import { amount, legend } from '../glass';
 import { t, type Key } from '../i18n';
-import { worldMap } from '../map';
+import { globe, type Dot, type Scene } from '../map';
 
 /** Lower case, without accents, so 'bogota' finds 'Bogotá'. */
 export const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
@@ -21,15 +22,14 @@ export function headline(e: EnsoFile): Key {
   return s.roni > 0 ? 'now_developing_warm' : 'now_developing_cold';
 }
 
-function status(e: EnsoFile | null): HTMLElement {
-  if (!e?.seasons.length) {
-    return h('section', { class: 'now' }, h('h1', {}, t('now_missing')), h('p', { class: 'lede' }, t('missing_body')), h('p', {}, t('now_explain')));
-  }
+function happening(e: EnsoFile | null): HTMLElement {
+  const title = h('h2', {}, t('now_title'));
+  if (!e?.seasons.length) return h('section', { class: 'now' }, title, h('p', { class: 'big' }, t('now_missing')), h('p', {}, t('missing_body')));
   const s = e.seasons.at(-1)!;
   const tone = s.roni >= 0.45 ? 'is-warm' : s.roni <= -0.45 ? 'is-cool' : '';
-  return h('section', { class: `now ${tone}` },
-    h('h1', {}, t(headline(e))),
-    h('p', { class: 'lede' }, t('now_reading', { season: seasonYear(s.season, s.year), roni: signed(s.roni, 1) })),
+  return h('section', { class: `now ${tone}` }, title,
+    h('p', { class: 'big' }, t(headline(e))),
+    h('p', {}, t('now_reading', { season: seasonYear(s.season, s.year), roni: signed(s.roni, 1) })),
     h('p', {}, s.oni !== null && `${t('now_reading_oni', { oni: signed(s.oni, 1) })} `, t('now_provisional')),
     h('figure', {},
       h('figcaption', {}, h('strong', {}, t('ribbon_title')),
@@ -42,27 +42,112 @@ function status(e: EnsoFile | null): HTMLElement {
     h('p', {}, t('now_explain')));
 }
 
+const cityLink = (c: City) => h('li', {}, h('a', { href: `#/city/${c.id}` }, h('span', { class: 'name' }, c.name), ' ', h('span', { class: 'soft' }, c.country)));
+
 function finder(cities: City[]): HTMLElement {
-  const list = h('ul', { class: 'cities', 'aria-live': 'polite' });
-  const show = (q: string) => {
-    const found = search(cities, q);
-    list.replaceChildren(...(found.length
-      ? found.map((c) => h('li', {}, h('a', { href: `#/city/${c.id}` }, h('span', { class: 'name' }, c.name), ' ', h('span', { class: 'soft' }, c.country))))
-      : [h('li', { class: 'none' }, t('find_none', { q }))]));
-  };
-  const input = h('input', { type: 'search', id: 'find', autocomplete: 'off', onInput: () => show(input.value) });
-  const form = h('form', { role: 'search', onSubmit: (ev: Event) => {
+  const list = h('ul', { class: 'hits', 'aria-live': 'polite' });
+  const input = h('input', { type: 'search', id: 'find', autocomplete: 'off', placeholder: t('find_hint'), onInput: () => {
+    const q = input.value;
+    const found = q.trim() ? search(cities, q) : [];
+    list.replaceChildren(...found.slice(0, 6).map(cityLink), ...(q.trim() && !found.length ? [h('li', {}, t('find_none', { q }))] : []));
+  } });
+  return h('form', { role: 'search', onSubmit: (ev: Event) => {
     ev.preventDefault();
-    const first = search(cities, input.value)[0];
-    if (first && input.value.trim()) location.hash = `#/city/${first.id}`;
-  } }, h('label', { for: 'find' }, t('find_label')), input);
-  show('');
-  return h('section', { class: 'finder' }, h('h2', {}, t('find_title')),
-    !cities.some((c) => c.ready) && h('p', { class: 'note' }, t('find_missing')),
-    form, worldMap(cities, t('map_label')), h('p', { class: 'soft small' }, t('map_note')), list);
+    const first = input.value.trim() && search(cities, input.value)[0];
+    if (first) location.hash = `#/city/${first.id}`;
+  } }, h('label', { for: 'find' }, t('find_label')), input, list);
+}
+
+type Layer = 'temp' | 'rain' | 'warming' | 'link';
+
+/** What the globe shows for one layer at one season. Exported for tests. */
+export function scene(layer: Layer, index: number, cities: City[], g: GlobeFile, roni: number | null): Scene {
+  const byId = new Map(g.cities.map((c) => [c.id, c]));
+  const dots = cities.map((city): Dot => {
+    const c = byId.get(city.id);
+    if (!c) return { city, value: null, solid: false, text: t('no_value') };
+    if (layer === 'temp' || layer === 'rain') {
+      const value = c[layer][index] ?? null;
+      return { city, value, solid: true, text: value === null ? t('no_value') : `${amount(layer, value)} ${t('vs_average')}` };
+    }
+    if (layer === 'warming') {
+      const { slope, status } = c.warming;
+      const clear = status === 'signal' || status === 'signal_unchecked';
+      return { city, value: slope, solid: clear, text: slope === null ? t('no_value') : `${signed(slope, 2)} °C ${t('per_decade')}${clear ? '' : `, ${t(status === 'mixed' ? 'short_mixed' : 'short_no_signal')}`}` };
+    }
+    const { r, status } = c.link[index % 12]!;
+    const clear = status === 'signal' || status === 'signal_unchecked';
+    const text = clear ? t(r! > 0 ? 'link_wetter' : 'link_drier') : t(`short_${status}` as Key);
+    return { city, value: r, solid: clear, text };
+  });
+  return { scale: layer, dots, roni: layer === 'warming' || layer === 'link' ? null : roni };
+}
+
+function explorer(cities: City[], g: GlobeFile, enso: EnsoFile | null, show: (s: Scene) => void): HTMLElement {
+  const n = Math.max(...g.cities.map((c) => c.temp.length));
+  const has = (i: number) => g.cities.some((c) => c.temp[i] !== null && c.temp[i] !== undefined);
+  let [first, last] = [0, n - 1];
+  while (first < last && !has(first)) first++;
+  while (last > first && !has(last)) last--;
+  const roni = new Map(enso?.seasons.map((s) => [`${s.season}${s.year}`, s.roni]));
+  const code = (i: number) => SEASONS[i % 12]!;
+  const year = (i: number) => g.start + Math.floor(i / 12);
+  let layer: Layer = 'temp';
+  let index = last;
+  let timer = 0;
+
+  const when = h('output', { for: 'time', class: 'when-now' });
+  const slider = h('input', { type: 'range', id: 'time', min: first, max: last, value: last, 'aria-label': t('time_label'), onInput: () => { stop(); index = Number(slider.value); paint(); } });
+  const play = h('button', { type: 'button', class: 'play', onClick: () => (timer ? stop() : start()) }, t('play'));
+  const pick = h('select', { id: 'season', onChange: () => { index = Number(pick.value); paint(); } }, ...SEASONS.map((s, i) => h('option', { value: i }, seasonName(s))));
+  const time = h('div', { class: 'time' }, h('div', { class: 'time-top' }, when, play), slider);
+  const season = h('div', { class: 'time' }, h('label', { for: 'season' }, t('season')), pick);
+  const note = h('p', { class: 'soft small' });
+  const key = h('div');
+  const layers = (['temp', 'rain', 'warming', 'link'] as const).map((l) =>
+    h('button', { type: 'button', onClick: () => { if (layer !== l) { stop(); if (l === 'link') index = 6; else if (layer === 'link') index = last; layer = l; } paint(); } }, t(`layer_${l}`)));
+  function stop() { clearInterval(timer); timer = 0; play.textContent = t('play'); }
+  function start() {
+    if (index >= last) index = first;
+    play.textContent = t('pause');
+    timer = window.setInterval(() => {
+      if (!play.isConnected || index >= last) return stop();
+      index++;
+      paint();
+    }, 160);
+  }
+  function paint() {
+    const moving = layer === 'temp' || layer === 'rain';
+    layers.forEach((b, i) => b.setAttribute('aria-pressed', String((['temp', 'rain', 'warming', 'link'] as const)[i] === layer)));
+    time.hidden = !moving;
+    season.hidden = layer !== 'link';
+    slider.value = String(index);
+    pick.value = String(index % 12);
+    const label = seasonYear(code(index), year(index));
+    when.textContent = label;
+    slider.setAttribute('aria-valuetext', label);
+    note.textContent = t(`layer_note_${layer}`);
+    key.replaceChildren(
+      layer === 'temp' ? legend('temp', `−2.5 °C`, `+2.5 °C`)
+        : layer === 'rain' ? legend('rain', `−80% ${t('drier')}`, `${t('wetter')} +80%`)
+          : layer === 'warming' ? legend('warming', `−0.6 °C`, `+0.6 °C ${t('per_decade')}`)
+            : legend('link', t('link_drier'), t('link_wetter')));
+    show(scene(layer, index, cities, g, roni.get(`${code(index)}${year(index)}`) ?? null));
+  }
+  paint();
+  return h('div', { class: 'explorer' }, h('div', { class: 'layers', role: 'group', 'aria-label': t('layer_label') }, ...layers), time, season, key, note);
 }
 
 export async function home(): Promise<HTMLElement> {
-  const [enso, cities] = await Promise.all([load<EnsoFile>('enso'), load<{ cities: City[] }>('cities')]);
-  return h('div', {}, status(enso), finder(cities?.cities ?? []));
+  const [enso, list, g] = await Promise.all([load<EnsoFile>('enso'), load<{ cities: City[] }>('cities'), load<GlobeFile>('globe')]);
+  const cities = list?.cities ?? [];
+  const world = globe((c) => { location.hash = `#/city/${c.id}`; });
+  if (!g) world.show({ scale: 'temp', roni: null, dots: cities.map((city) => ({ city, value: null, solid: false, text: t('no_value') })) });
+  return h('div', {},
+    h('section', { class: 'hero deep' },
+      h('div', { class: 'intro' }, h('h1', {}, t('hero_title')), h('p', { class: 'lede' }, t('hero_lede')), finder(cities)),
+      world.el,
+      g ? explorer(cities, g, enso, world.show) : h('p', { class: 'explorer note' }, t('find_missing'))),
+    happening(enso),
+    h('section', {}, h('h2', {}, t('all_cities', { n: cities.length })), h('ul', { class: 'cities' }, ...search(cities, '').map(cityLink))));
 }

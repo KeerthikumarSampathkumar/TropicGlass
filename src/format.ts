@@ -6,6 +6,8 @@ export const SEASONS = ['DJF', 'JFM', 'FMA', 'MAM', 'AMJ', 'MJJ', 'JJA', 'JAS', 
 const month = (i: number, style: 'short' | 'long' = 'short') =>
   new Intl.DateTimeFormat(lang, { month: style, timeZone: 'UTC' }).format(new Date(Date.UTC(2001, (i + 12) % 12, 1)));
 
+export const monthShort = (i: number) => month(i);
+
 /** 'DJF' to 'Dec–Feb', in the reader's language. */
 export function seasonName(code: string): string {
   const i = SEASONS.indexOf(code as (typeof SEASONS)[number]);

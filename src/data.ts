@@ -10,16 +10,19 @@ export interface EnsoSeason { season: string; year: number; roni: number; oni: n
 export interface EnsoFile { demo?: boolean; roni: Meta; oni: Meta | null; provisional: number; seasons: EnsoSeason[] }
 
 export type Diff = Range & { diff: number };
-export interface Comparison extends Diff {
-  status: Verdict; p: number; q: number; percent?: Diff; second?: Diff;
+export interface Checks {
   volcano_check: 'holds' | 'weakens' | 'not_possible';
   second_check: 'agrees' | 'does_not_confirm' | 'not_available';
 }
+export interface Comparison extends Diff, Checks {
+  status: Verdict; p: number; q: number; percent?: Diff; second?: Diff;
+}
 export type Result = Comparison | { status: 'too_few' | 'too_dry' };
+export type Link = (Range & Checks & { status: Verdict; r: number; n: number; p: number; q: number }) | { status: 'too_few' | 'too_dry' };
 export interface SeasonRow {
   season: string; years: [number, number, number, Phase | null][];
   n: Record<EventPhase | 'neutral', number>; neutral_mean: number | null;
-  el_nino: Result; la_nina: Result;
+  el_nino: Result; la_nina: Result; link: Link;
 }
 export interface Slope extends Range { slope: number; intercept: number; n: number; start: number; end: number }
 export type Trend = { years: [number, number][]; second_years?: [number, number][]; n: number } & (
@@ -30,6 +33,10 @@ export interface CityFile {
   demo?: boolean; city: City; power: Meta & { cell_elevation_m: number | null }; era5: Meta | null; volcanic_years: number[];
   rain: { trend: Trend; seasons: SeasonRow[]; patterns: Pattern[] };
   temp: { trend: Trend; seasons: SeasonRow[]; patterns: Pattern[] };
+}
+export interface GlobeFile {
+  demo?: boolean; start: number;
+  cities: { id: string; temp: (number | null)[]; rain: (number | null)[]; warming: { slope: number | null; status: string }; link: { r: number | null; status: string }[] }[];
 }
 export type Estimate = Range & { best: number };
 export interface GlobalFile {

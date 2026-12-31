@@ -1,0 +1,111 @@
+import { colour, fullScale, gradient } from './colour';
+import type { SeasonRow, Variable } from './data';
+import { h } from './dom';
+import { SEASONS, monthShort, seasonYear, signed } from './format';
+import { t } from './i18n';
+
+const FROM = 1991;
+const TO = 2020;
+
+/** Each season against its own 1991-2020 average. Matches departures() in pipeline/analyse.py. */
+export function departures(rows: SeasonRow[], v: Variable): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const row of rows) {
+    const ref = row.years.filter((y) => y[0] >= FROM && y[0] <= TO).map((y) => y[1]);
+    if (ref.length < 25) continue;
+    const mean = ref.reduce((a, b) => a + b, 0) / ref.length;
+    if (v === 'rain' && mean < 30) continue; // too dry for a percentage
+    for (const y of row.years) out.set(`${row.season}${y[0]}`, v === 'temp' ? 10 * (y[1] - mean) : 100 * (y[1] / mean - 1));
+  }
+  return out;
+}
+
+export const amount = (v: Variable, d: number) => (v === 'temp' ? `${signed(d / 10, 1)} °C` : `${signed(d, 0)}%`);
+
+export function legend(scale: 'temp' | 'rain' | 'warming' | 'link', low: string, high: string): HTMLElement {
+  return h('div', { class: 'legend' }, h('span', {}, low), h('span', { class: 'ramp', style: `background:${gradient(scale)}` }), h('span', {}, high));
+}
+
+/** The city's record as a disc: one ring a year, the oldest inside, seasons around the clock. */
+export function glass(rows: SeasonRow[], v: Variable, city: string): HTMLElement {
+  const values = departures(rows, v);
+  const years = [...new Set(rows.flatMap((r) => r.years.map((y) => y[0])))].sort((a, b) => a - b);
+  const [first, last] = [years[0] ?? 0, years.at(-1) ?? 0];
+  const canvas = h('canvas', { role: 'img', 'aria-label': t(`glass_label_${v}`, { city, start: first, end: last }) });
+  const read = h('p', { class: 'read' }, t('glass_hint'));
+  const ctx = canvas.getContext('2d')!;
+  const step = Math.PI / 6;
+  let size = 0;
+  const geometry = () => { const outer = size / 2 - 22; const inner = outer * 0.2; return { mid: size / 2, outer, inner, ring: (outer - inner) / Math.max(1, last - first + 1) }; };
+
+  function draw(mark?: { s: number; y: number }) {
+    if (!size) return;
+    const { mid, outer, inner, ring } = geometry();
+    ctx.clearRect(0, 0, size, size);
+    const wedge = (s: number, y: number) => {
+      const a = s * step - Math.PI / 2 - step / 2;
+      const r = inner + (y - first) * ring;
+      ctx.beginPath();
+      ctx.arc(mid, mid, r + ring + 0.3, a, a + step);
+      ctx.arc(mid, mid, r, a + step, a, true);
+      ctx.closePath();
+    };
+    SEASONS.forEach((code, s) => {
+      for (let y = first; y <= last; y++) {
+        const d = values.get(`${code}${y}`);
+        wedge(s, y);
+        ctx.fillStyle = d === undefined ? 'rgb(160 200 195 / .08)' : colour(v, d);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#a9c2be';
+      ctx.font = `500 13px 'Atkinson Hyperlegible Next Variable', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const at = s * step - Math.PI / 2;
+      ctx.fillText(monthShort(s), mid + Math.cos(at) * (outer + 12), mid + Math.sin(at) * (outer + 12));
+    });
+    ctx.strokeStyle = 'rgb(6 25 28 / .55)';
+    ctx.lineWidth = 1;
+    for (let s = 0; s < 12; s++) {
+      const a = s * step - Math.PI / 2 - step / 2;
+      ctx.beginPath();
+      ctx.moveTo(mid + Math.cos(a) * inner, mid + Math.sin(a) * inner);
+      ctx.lineTo(mid + Math.cos(a) * outer, mid + Math.sin(a) * outer);
+      ctx.stroke();
+    }
+    if (mark) {
+      wedge(mark.s, mark.y);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+  const look = (e: PointerEvent) => {
+    const b = canvas.getBoundingClientRect();
+    const { mid, inner, ring } = geometry();
+    const [x, y] = [e.clientX - b.left - mid, e.clientY - b.top - mid];
+    const year = first + Math.floor((Math.hypot(x, y) - inner) / ring);
+    const s = ((Math.round((Math.atan2(y, x) + Math.PI / 2) / step) % 12) + 12) % 12;
+    if (year < first || year > last) return;
+    const d = values.get(`${SEASONS[s]}${year}`);
+    read.textContent = `${seasonYear(SEASONS[s]!, year)}: ${d === undefined ? t('no_value') : `${amount(v, d)} ${t('vs_average')}`}`;
+    draw({ s, y: year });
+  };
+  canvas.addEventListener('pointermove', look);
+  canvas.addEventListener('pointerdown', look);
+  canvas.addEventListener('pointerleave', () => draw());
+  new ResizeObserver(() => {
+    const w = Math.round(canvas.clientWidth);
+    if (!w) return;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    size = w;
+    canvas.width = canvas.height = w * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }).observe(canvas);
+  void document.fonts?.ready.then(() => draw());
+  const full = fullScale(v);
+  return h('figure', { class: 'glass' }, canvas, read,
+    legend(v, `${amount(v, -full)} ${t(v === 'temp' ? 'cooler' : 'drier')}`, `${t(v === 'temp' ? 'warmer' : 'wetter')} ${amount(v, full)}`),
+    h('figcaption', { class: 'soft small' }, t('glass_caption', { start: first, end: last })));
+}

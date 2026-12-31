@@ -17,11 +17,14 @@ For each city, variable and 3-month season:
 2. For temperature, remove a straight-line trend. Otherwise a run of recent El Niño years would look warm only because the world is warmer.
 3. Take the mean difference from neutral years, with a Welch 95% interval. Rainfall is also shown as a percentage of the neutral mean. That interval treats the neutral mean as exact.
 4. Shuffle the labels 9,999 times to get a p-value.
-5. Correct the p-values across the city's seasons and both event types (Benjamini–Hochberg).
+5. Test the overall link: a rank correlation between the season and RONI across every year, with the trend removed from both. It uses the strength of each event, and needs at least 25 years.
+6. Correct all these p-values together, up to 36 per city and variable (Benjamini–Hochberg).
+
+**When this was chosen.** The overall link was added after the first real data showed the group comparison missing well-known patterns, such as drier El Niño years in Jakarta. It is a standard method and was not tuned to any city. To pay for the extra tests, the cutoff was tightened from 5% to 3%, using random data only.
 
 | Verdict | Meaning |
 |---|---|
-| Signal | Corrected p ≤ 0.05, the interval excludes zero, and both checks below pass |
+| Signal | Corrected p ≤ 0.03, the interval excludes zero, and both checks below pass |
 | Signal, unchecked | The same, but ERA5 is not available yet |
 | Mixed | Passes the first test and fails a check |
 | No clear signal | Fails the first test |
@@ -30,11 +33,11 @@ For each city, variable and 3-month season:
 
 **Volcano check.** Years with volcanic forcing below −0.5 W/m² in the IGCC data (1983 and 1991–1993) are removed. The difference must keep its direction and at least half its size.
 
-**Second dataset.** ERA5 must show a difference in the same direction, with an interval that excludes zero.
+**Second dataset.** ERA5 must show a difference, or an overall link, in the same direction with an interval that excludes zero.
 
 ## Trends
 
-Theil–Sen slope over full years, at least 30 of them. The 95% interval is widened by √((1+r)/(1−r)), where r is the lag-1 autocorrelation when positive. The same ERA5 check applies. Rainfall trends must also keep their direction and half their size from 1988 on, because [MERRA-2 rainfall has a jump in 1987](https://gs6101-gmao.gsfc.nasa.gov/science-snapshots/merra-2-global-precipitation-time-series). Trends are not corrected for the number of cities.
+Theil–Sen slope over full years, at least 30 of them. The 95% interval is widened by √((1+r)/(1−r)), where r is the lag-1 autocorrelation when positive. ERA5 must show a clear trend in the same direction, between half and twice the size. Rainfall trends must also keep their direction and half their size from 1988 on, because [MERRA-2 rainfall has a jump in 1987](https://gs6101-gmao.gsfc.nasa.gov/science-snapshots/merra-2-global-precipitation-time-series). Trends are not corrected for the number of cities.
 
 ## Other patterns
 
@@ -42,7 +45,11 @@ Spearman partial correlations between each season and the Indian Ocean Dipole, N
 
 ## False alarms
 
-`scripts/false_alarms.py` feeds random rainfall through the tests. In 400 invented cities, 25 (6%) had at least one flagged season, against a 5% target. Of the individual comparisons, 0.5% were flagged. Trends were flagged in 12 of 400 (3%).
+`scripts/false_alarms.py` feeds random rainfall through the tests. In 400 invented cities, 18 (4.5%) had at least one flagged season. Of the individual tests, 0.2% were flagged. Trends were flagged in 12 of 400 (3%).
+
+## The globe and the disc
+
+Both show each season against the same season's 1991–2020 average, which needs at least 25 of those years. Temperature keeps its long-term trend here, so recent years look warm. Seasons averaging under 30 mm of rain are left blank. The box in the Pacific is the Niño 3.4 region, coloured by RONI. The sea around it is decoration, not data.
 
 ## Known weaknesses
 

@@ -16,7 +16,7 @@ None of these is a new discovery. Scientists work on all of them. They are gathe
 
 1. **Where the warm water sits.** Central and eastern Pacific El Niños can have opposite effects, for example in East Africa. Splitting them leaves only a handful of years each, so v2 would need records from before 1981.
 2. **Has the link itself changed?** Compare the first and second halves of the record. ERA5 reaches back to 1940, which would help.
-3. **Strength.** Very strong events may not act like bigger weak ones. We count them the same.
+3. **Strength.** Very strong events may not act like bigger weak ones. The overall link assumes the effect grows steadily.
 4. **Delays.** Some places respond a season or two later.
 5. **City heat.** Growing cities warm faster than the land around them. Comparing each city with a nearby rural area would show it.
 6. **Cleaner air.** Less sulphur pollution means less cooling. Regional effects need published attribution, which we would cite, not calculate.

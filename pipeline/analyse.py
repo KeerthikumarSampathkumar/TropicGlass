@@ -10,8 +10,13 @@ MIN_TREND_YEARS = 30
 MIN_CORR_YEARS = 25
 DRY_MM = 30  # a neutral-year season drier than this gets no rainfall comparison
 ALPHA = 0.05
+# Stricter for the season tests: 36 overlapping tests gave 8% false alarms at 0.05
+# on random data. At 0.03 about 5% of cities are flagged. See scripts/false_alarms.py.
+SEASON_ALPHA = 0.03
 VOLCANIC_LIMIT = -0.5  # W/m2, annual mean
 RAIN_JUMP_YEAR = 1988  # first full year after the 1987 satellite change in MERRA-2
+BASELINE = (1991, 2020)
+MIN_BASELINE_YEARS = 25
 OTHER_INDICES = ("dmi", "nao", "sam")
 
 
@@ -40,8 +45,31 @@ def _compare(groups, phase, variable, minimum):
     return stats.difference(a, b)
 
 
-def compare_seasons(series, variable, phases, volcano_years, second=None) -> list[dict]:
-    """El Niño and La Niña against neutral years, for all 12 seasons.
+def _link(values, roni, volcano_years, second) -> dict | None:
+    """Does the season move with the strength of El Niño and La Niña, using every year?
+
+    Rank correlation with RONI after removing the long-term trend from both.
+    """
+    def corr(v, skip=()):
+        years = [y for y in v if y in roni and y not in skip]
+        if len(years) < MIN_CORR_YEARS:
+            return None
+        return stats.partial_rank_correlation([roni[y] for y in years], [v[y] for y in years], [years])
+
+    res = corr(values)
+    if res is None:
+        return None
+    quiet, other = corr(values, volcano_years), corr(second) if second else None
+    res["volcano_check"] = "not_possible" if quiet is None else (
+        "holds" if quiet["r"] * res["r"] > 0 and abs(quiet["r"]) >= abs(res["r"]) / 2 else "weakens")
+    res["second_check"] = "not_available" if other is None else (
+        "agrees" if other["r"] * res["r"] > 0 and _excludes_zero(other) else "does_not_confirm")
+    return res
+
+
+def compare_seasons(series, variable, phases, volcano_years, second=None, roni=None) -> list[dict]:
+    """El Niño and La Niña against neutral years, for all 12 seasons, plus one
+    overall link per season if `roni` is given. All tests share one correction.
 
     `second` is the same variable from the other dataset, used only as a check.
     """
@@ -59,10 +87,15 @@ def compare_seasons(series, variable, phases, volcano_years, second=None) -> lis
             n={k: len(v) for k, v in groups.items()},
             neutral_mean=neutral_mean,
         )
-        second_groups = None
+        second_groups, sv = None, None
         if second:
             sv = seasonal(second, season, variable)
             second_groups = _groups(stats.detrend(sv) if variable == "temp" else sv, phase)
+        dry = variable == "rain" and (neutral_mean or 0) < DRY_MM
+        link = _link(values, roni[season], volcano_years, sv) if roni and not dry else None
+        row["link"] = link or dict(status="too_dry" if dry else "too_few")
+        if link:
+            tests.append(link)
         for p in ("el_nino", "la_nina"):
             if min(len(groups[p]), len(base)) < MIN_GROUP:
                 row[p] = dict(status="too_few")
@@ -92,7 +125,7 @@ def compare_seasons(series, variable, phases, volcano_years, second=None) -> lis
         out.append(row)
     for res, q in zip(tests, stats.benjamini_hochberg([t["p"] for t in tests])):
         res["q"] = q
-        res["status"] = _verdict(q <= ALPHA and _excludes_zero(res), res["volcano_check"] == "weakens", res["second_check"])
+        res["status"] = _verdict(q <= SEASON_ALPHA and _excludes_zero(res), res["volcano_check"] == "weakens", res["second_check"])
     return out
 
 
@@ -122,7 +155,8 @@ def city_trend(series, variable, second=None) -> dict:
     if len(sv) >= MIN_TREND_YEARS:
         s = stats.trend(sv)
         t["second"] = s
-        check = "agrees" if s["slope"] * t["slope"] > 0 and _excludes_zero(s) else "does_not_confirm"
+        similar = s["slope"] * t["slope"] > 0 and 0.5 <= s["slope"] / t["slope"] <= 2
+        check = "agrees" if similar and _excludes_zero(s) else "does_not_confirm"
     t["second_check"] = check
     t["status"] = _verdict(_excludes_zero(t), weakened, check)
     return out | t
@@ -175,10 +209,43 @@ def analyse_city(city, power, era5, enso_rows, indices, volcano_years) -> dict:
         second = era5[v] if era5 else None
         result[v] = dict(
             trend=city_trend(power[v], v, second),
-            seasons=compare_seasons(power[v], v, phases, volcano_years, second),
+            seasons=compare_seasons(power[v], v, phases, volcano_years, second, roni),
             patterns=other_patterns(power[v], v, roni, indices),
         )
     return result
+
+
+def departures(series, variable) -> list[int | None]:
+    """Every season since 1981 against the same season's 1991-2020 average.
+
+    Temperature in tenths of a degree, rainfall in percent. None where data is
+    missing or the season is too dry for a percentage.
+    """
+    by = {s: seasonal(series, s, variable) for s in SEASONS}
+    base = {}
+    for s, v in by.items():
+        ref = [x for y, x in v.items() if BASELINE[0] <= y <= BASELINE[1]]
+        base[s] = sum(ref) / len(ref) if len(ref) >= MIN_BASELINE_YEARS else None
+    last = max(int(m[:4]) for m in series)
+    out = []
+    for y in range(1981, last + 1):
+        for s in SEASONS:
+            v, b = by[s].get(y), base[s]
+            if v is None or b is None or (variable == "rain" and b < DRY_MM):
+                out.append(None)
+            else:
+                out.append(round(10 * (v - b)) if variable == "temp" else round(100 * (v / b - 1)))
+    return out
+
+
+def globe_entry(city, power, result) -> dict:
+    """The little the globe needs, so the home page does not load every city file."""
+    t = result["temp"]["trend"]
+    return dict(
+        id=city["id"], temp=departures(power["temp"], "temp"), rain=departures(power["rain"], "rain"),
+        warming=dict(slope=t.get("slope"), status=t["status"]),
+        link=[dict(r=r["link"].get("r"), status=r["link"]["status"]) for r in result["rain"]["seasons"]],
+    )
 
 
 def round_floats(obj, digits: int = 4):

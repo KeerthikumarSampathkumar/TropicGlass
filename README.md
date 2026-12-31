@@ -1,6 +1,6 @@
-# Global Climate Shift Dashboard
+# Tropic Glass
 
-Pick a city and see, in plain language, how El Niño, La Niña and long-term warming relate to its rainfall and temperature.
+Pick a city and see, in plain language, how El Niño, La Niña and long-term warming relate to its rainfall and temperature. Spin a globe of 54 cities, play back every season since 1981, and open a city to see its whole record as one disc.
 
 It is a static site with no backend, no database and no paid services. Python scripts fetch public data into JSON, GitHub Actions refreshes it monthly, and GitHub Pages hosts it.
 

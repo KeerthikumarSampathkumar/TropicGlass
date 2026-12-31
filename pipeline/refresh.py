@@ -15,7 +15,7 @@ import time
 import requests
 
 from . import http
-from .analyse import analyse_city, round_floats, volcanic_years
+from .analyse import analyse_city, globe_entry, round_floats, volcanic_years
 from .config import DEFAULT_PATHS, Paths, load_cities, load_sources
 from .phases import classify
 from .sources import enso, era5, igcc, indices, power
@@ -126,7 +126,7 @@ def build(cities: list[dict], paths: Paths, sources: dict, report: Report, demo:
                                         volcanic_years=volcano, **{k: v for k, v in d.items() if k != "volcanic_forcing"}))
 
     index_data = {k: raw[k]["data"] for k in ("dmi", "nao", "sam") if raw[k]}
-    listing, counts = [], {"power": 0, "era5": 0}
+    listing, globe, counts = [], [], {"power": 0, "era5": 0}
     keep = {f"{c['id']}.json" for c in cities}
     for old in (pub / "cities").glob("*.json"):
         if old.name not in keep:
@@ -144,9 +144,14 @@ def build(cities: list[dict], paths: Paths, sources: dict, report: Report, demo:
         counts["power"] += 1
         counts["era5"] += bool(e)
         result = analyse_city(city, p["data"], e and e["data"], rows, index_data, volcano)
+        globe.append(globe_entry(city, p["data"], result))
         write(pub / "cities" / f"{city['id']}.json", round_floats(dict(
             schema_version=SCHEMA_VERSION, **flag, power=dict(meta(p), **p.get("details", {})), era5=meta(e),
             volcanic_years=volcano, **result)))
+    if globe:
+        write(pub / "globe.json", round_floats(dict(schema_version=SCHEMA_VERSION, **flag, start=power.START, cities=globe)))
+    else:
+        (pub / "globe.json").unlink(missing_ok=True)
     write(pub / "cities.json", dict(schema_version=SCHEMA_VERSION, **flag, cities=listing))
 
     status = {}

@@ -5,7 +5,7 @@ import time
 
 import requests
 
-USER_AGENT = "global-climate-shift-dashboard/1.0 (open-source; monthly refresh)"
+USER_AGENT = "tropic-glass/1.1 (open-source; monthly refresh)"
 RETRY = {500, 502, 503, 504}
 
 
