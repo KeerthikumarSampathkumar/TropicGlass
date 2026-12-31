@@ -1,0 +1,45 @@
+name: Refresh data
+on:
+  schedule:
+    - cron: '23 14 11 * *' # NOAA updates its indices by about the 5th
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Sources to fetch, separated by commas
+        default: roni,oni,dmi,nao,sam,igcc,power,era5
+permissions:
+  contents: read
+concurrency:
+  group: refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.13', cache: pip }
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q # never publish numbers from broken calculations
+      - name: Fetch and rebuild
+        env:
+          ONLY: ${{ inputs.only || 'roni,oni,dmi,nao,sam,igcc,power,era5' }}
+        run: python -m pipeline.refresh --only "$ONLY"
+      - run: node scripts/check-data.mjs public/data
+      - name: Commit changed data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data public/data
+          git diff --cached --quiet || git commit -m "Refresh data ($(date -u +%F))"
+          git push
+  deploy:
+    needs: refresh
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
