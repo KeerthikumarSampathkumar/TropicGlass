@@ -7,6 +7,9 @@ Checked on 31 December 2026. None of these organisations has endorsed this proje
 | RONI, ONI, Dipole Mode Index, NAO, Antarctic Oscillation | NOAA Climate Prediction Center | [US public domain](https://www.weather.gov/disclaimer) |
 | Monthly temperature and rainfall | NASA POWER, from MERRA-2 | CC BY 4.0 ([listed here](https://power.larc.nasa.gov/llms.txt)), with [requested wording](https://power.larc.nasa.gov/docs/referencing/) |
 | ERA5 daily temperature and rainfall | Copernicus Climate Change Service / ECMWF, through [Open-Meteo](https://open-meteo.com/) | CC BY 4.0. The free service is for [non-commercial use](https://open-meteo.com/en/terms). |
+| CHIRPS v3 rainfall | Climate Hazards Center, UC Santa Barbara | [CC BY 4.0](https://www.chc.ucsb.edu/data/chirps3) |
+| City emissions | [Climate TRACE](https://climatetrace.org/data) | [CC BY 4.0](https://climatetrace.org/terms) |
+| Urban area outlines | GHSL Functional Urban Areas, European Commission JRC, through the [Portolan mirror](https://github.com/portolan-mirrors/climate-trace) | CC BY 4.0 |
 | Weather station records | NOAA NCEI, GHCN-Monthly version 4 | US government data. NOAA asks to be cited. |
 | Global indicators and attribution | [Indicators of Global Climate Change](https://github.com/ClimateIndicator/data) | CC BY 4.0 |
 | Land outlines | Natural Earth, through [world-atlas](https://github.com/topojson/world-atlas) | Public domain |
@@ -19,6 +22,10 @@ Checked on 31 December 2026. None of these organisations has endorsed this proje
 **ERA5:** Contains modified Copernicus Climate Change Service information. Neither the European Commission nor ECMWF is responsible for any use that may be made of it.
 
 **GHCN-Monthly:** Applequist, S., Durre, I., and Vose, R. (2024). Global Historical Climatology Network (GHCN) Monthly Precipitation, Version 4. NOAA National Centers for Environmental Information. https://doi.org/10.25921/67zp-5m03. Monthly Temperature, Version 4: https://doi.org/10.7289/V5XW4GTH. We use the stations within 40 km of each city.
+
+**CHIRPS:** Climate Hazards Center Infrared Precipitation with Stations version 3 (CHIRPS3) Data Repository, https://doi.org/10.15780/G2JQ0P (2025). Funk, C., et al. (2026), Sci Data 13, 718, https://doi.org/10.1038/s41597-026-07096-4.
+
+**Climate TRACE:** Climate TRACE Emissions Inventory, https://climatetrace.org. The access date is in each file in `data/raw/trace`.
 
 **Indicators of Global Climate Change:** Forster, P. M., et al. (2026). Indicators of Global Climate Change 2025. Earth System Science Data, 18, 3889–3933. https://doi.org/10.5194/essd-18-3889-2026. Data: Smith, C., et al., https://doi.org/10.5281/zenodo.20499280.
 

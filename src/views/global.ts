@@ -1,6 +1,6 @@
 import { lines, rangeLane } from '../charts';
 import { load, type Estimate, type GlobalFile } from '../data';
-import { dataTable, h } from '../dom';
+import { dataTable, h, link } from '../dom';
 import { num, range, signed } from '../format';
 import { t, type Key } from '../i18n';
 import { missing } from './shared';
@@ -12,6 +12,14 @@ function bars(items: { name: string; e: Estimate }[], digits: number): HTMLEleme
     rangeLane([{ low: e.low, mid: e.best, high: e.high, kind: e.best >= 0 ? 'el_nino' : 'la_nina' }], limit),
     h('span', { class: 'fig' }, h('strong', {}, `${signed(e.best, 2)} °C`), ' ', h('span', { class: 'soft small' }, range(e, digits, ''))))));
 }
+
+const ABOUT = [
+  ['drill', 'https://doi.org/10.5194/se-1-5-2010', 'Davies & Davies (2010)'],
+  ['mine', 'https://ember-energy.org/latest-insights/global-coal-mine-methane-review-2026/', 'Ember (2026)'],
+  ['data', 'https://www.iea.org/topics/artificial-intelligence', 'IEA'],
+  ['sea', 'https://dialogue.earth/en/business/concerns-raised-as-data-centres-go-underwater-in-china/', 'Dialogue Earth'],
+  ['city', '', ''],
+] as const;
 
 export async function global(): Promise<HTMLElement> {
   const g = await load<GlobalFile>('global');
@@ -36,6 +44,8 @@ export async function global(): Promise<HTMLElement> {
       bars((['ghg', 'other_human_forcing', 'natural'] as const).map((p) => ({ name: t(`part_${p}`), e: parts[p] })), 1)),
     h('section', {}, h('h2', {}, t('species_title')), h('p', {}, t('species_note')),
       bars([...g.species].sort((x, y) => y.best - x.best).map((s) => ({ name: t(`sp_${s.name}` as Key), e: s })), 2)),
+    h('section', { class: 'prose', id: 'what-about' }, h('h2', {}, t('wa_title')), h('p', {}, t('wa_intro')),
+      ...ABOUT.map(([k, url, name]) => h('div', {}, h('h3', {}, t(`wa_${k}_q`)), h('p', {}, t(`wa_${k}_a`), url && ' ', url && link(url, name))))),
     h('div', { class: 'pair' },
       h('section', {}, h('h2', {}, t('co2_title')), h('p', {}, t('co2_line', { v: num(v1, 0), year: year1, v0: num(v0, 0), year0 })),
         lines(t('co2_title'), t('co2_axis'), [{ name: t('co2_title'), points: g.co2, colour: '--ink' }], 1),

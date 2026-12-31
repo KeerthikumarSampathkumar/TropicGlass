@@ -55,5 +55,18 @@
     "name": "NOAA GHCN-Monthly weather stations",
     "terms": "US government data; citation asked for",
     "terms_url": "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-monthly"
+  },
+  "chirps": {
+    "url": "https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/global/tifs/",
+    "name": "CHIRPS v3 rainfall (Climate Hazards Center, UC Santa Barbara)",
+    "terms": "CC BY 4.0",
+    "terms_url": "https://www.chc.ucsb.edu/data/chirps3"
+  },
+  "trace": {
+    "url": "https://api.climatetrace.org/v7",
+    "areas_url": "https://data.source.coop/portolan-mirrors/climate-trace/city-boundaries/city-boundaries.parquet",
+    "name": "Climate TRACE city emissions",
+    "terms": "CC BY 4.0",
+    "terms_url": "https://climatetrace.org/terms"
   }
 }

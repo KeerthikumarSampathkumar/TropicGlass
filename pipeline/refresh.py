@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import time
+from datetime import date
 
 import requests
 
@@ -18,14 +19,14 @@ from . import http
 from .analyse import analyse_city, globe_entry, round_floats, screen_station, volcanic_years
 from .config import DEFAULT_PATHS, Paths, load_cities, load_sources
 from .phases import classify
-from .sources import enso, era5, ghcn, igcc, indices, power
+from .sources import chirps, enso, era5, ghcn, igcc, indices, power, trace
 from .store import SCHEMA_VERSION, BadData, now, read, save_fetch, write
 
-ALL = ("roni", "oni", "dmi", "nao", "sam", "igcc", "power", "era5", "ghcn")
+ALL = ("roni", "oni", "dmi", "nao", "sam", "igcc", "power", "era5", "ghcn", "chirps", "trace")
 # The first release of refresh.yml named every source it knew. Treat that list as "all",
 # so sources added since are fetched without editing the workflow.
 FIRST_RELEASE = {"roni", "oni", "dmi", "nao", "sam", "igcc", "power", "era5"}
-PER_CITY = ("power", "era5", "ghcn")
+PER_CITY = ("power", "era5", "ghcn", "trace")
 FAILURES = (requests.RequestException, BadData, ValueError, KeyError)
 
 
@@ -132,10 +133,62 @@ def fetch_ghcn(src, cities, paths, report) -> None:
     report.note("ghcn", f"kept older data for {', '.join(failed)}" if failed else None)
 
 
+def fetch_chirps(src, cities, paths, report, minutes: float) -> None:
+    path = paths.raw / "chirps.json"
+    old = read(path)
+    try:
+        data, left, error = chirps.update(src["url"], cities, old["data"] if old else {}, date.today(), minutes)
+        through = max((m for d in data["data"].values() for m, v in d.items() if v is not None), default="")
+        if not through:
+            raise error or BadData("CHIRPS: no months could be read")
+        save_fetch(path, source="chirps", url=src["url"], data_through=through, data=data)
+    except Exception as e:  # map-reading errors come in many types, and none may stop the refresh
+        report.note("chirps", e)
+        return
+    report.note("chirps", error)
+    if left > 0:
+        print(f"CHIRPS: {left} months still to read. Run again to finish.")
+
+
+def fetch_trace(src, cities, paths, report, pause=0.5) -> None:
+    where = lambda c: paths.raw / "trace" / f"{c['id']}.json"
+    known = {}
+    for c in cities:
+        old = read(where(c))
+        if old and (old["lat"], old["lon"]) == (c["lat"], c["lon"]):
+            known[c["id"]] = old["data"]["area"]
+    failed = []
+    try:
+        new = [c for c in cities if c["id"] not in known]
+        if new:
+            known |= trace.find_areas(http.get(src["areas_url"], timeout=300).content, new)
+        for i, c in enumerate(cities):
+            area = known[c["id"]]
+            if not area:
+                failed.append(f"{c['name']} (no matching urban area)")
+                continue
+            try:
+                got = trace.fetch(src["url"], area["id"], date.today().year)
+                path, old = where(c), read(where(c))
+                if old and old["data"]["area"] != area:
+                    path.unlink()
+                save_fetch(path, source="trace", url=src["url"], data_through=str(got["year"]), data=dict(area=area, **got),
+                           lat=c["lat"], lon=c["lon"])
+            except FAILURES as e:
+                failed.append(f"{c['name']} ({type(e).__name__}: {str(e)[:60]})")
+                if len(failed) == i + 1 >= 3:
+                    raise BadData(f"stopped after 3 failures in a row: {e}") from e
+            time.sleep(pause)
+    except Exception as e:
+        report.note("trace", e)
+        return
+    report.note("trace", f"not available for {', '.join(failed)}" if failed else None)
+
+
 def build(cities: list[dict], paths: Paths, sources: dict, report: Report, demo: bool = False) -> None:
     """Rebuild public/data from data/raw. Needs no network."""
     pub, flag = paths.public, ({"demo": True} if demo else {})
-    raw = {k: read(paths.raw / f"{k}.json") for k in ("roni", "oni", "dmi", "nao", "sam", "igcc")}
+    raw = {k: read(paths.raw / f"{k}.json") for k in ("roni", "oni", "dmi", "nao", "sam", "igcc", "chirps")}
 
     def meta(f: dict | None) -> dict | None:
         return f and {k: f[k] for k in ("url", "fetched_at", "data_through")}
@@ -156,17 +209,19 @@ def build(cities: list[dict], paths: Paths, sources: dict, report: Report, demo:
                                         volcanic_years=volcano, **{k: v for k, v in d.items() if k != "volcanic_forcing"}))
 
     index_data = {k: raw[k]["data"] for k in ("dmi", "nao", "sam") if raw[k]}
-    listing, globe, counts = [], [], {"power": 0, "era5": 0, "ghcn": 0}
+    listing, globe, counts = [], [], {"power": 0, "era5": 0, "ghcn": 0, "chirps": 0, "trace": 0}
     keep = {f"{c['id']}.json" for c in cities}
     for old in (pub / "cities").glob("*.json"):
         if old.name not in keep:
             old.unlink()
     for city in cities:
-        p, e, g = (read(paths.raw / k / f"{city['id']}.json") for k in PER_CITY)
+        p, e, g, x = (read(paths.raw / k / f"{city['id']}.json") for k in PER_CITY)
         place = (city["lat"], city["lon"])
         p = p if p and (p["lat"], p["lon"]) == place else None
         e = e if e and (e["lat"], e["lon"]) == place else None
         g = g if g and (g["lat"], g["lon"]) == place else None
+        x = x if x and (x["lat"], x["lon"]) == place else None
+        rain3 = chirps.series(raw["chirps"]["data"], city) if raw["chirps"] else None
         ready = bool(p and rows and raw["igcc"])
         listing.append(dict(city, ready=ready))
         if not ready:
@@ -175,10 +230,13 @@ def build(cities: list[dict], paths: Paths, sources: dict, report: Report, demo:
         counts["power"] += 1
         counts["era5"] += bool(e)
         counts["ghcn"] += bool(g)
-        result = analyse_city(city, p["data"], e and e["data"], rows, index_data, volcano, g and g["data"])
+        counts["chirps"] += bool(rain3)
+        counts["trace"] += bool(x)
+        result = analyse_city(city, p["data"], e and e["data"], rows, index_data, volcano, g and g["data"], rain3)
         globe.append(globe_entry(city, p["data"], result))
         write(pub / "cities" / f"{city['id']}.json", round_floats(dict(
-            schema_version=SCHEMA_VERSION, **flag, power=dict(meta(p), **p.get("details", {})), era5=meta(e), ghcn=meta(g),
+            schema_version=SCHEMA_VERSION, **flag, power=dict(meta(p), **p.get("details", {})), era5=meta(e), ghcn=meta(g), chirps=meta(raw["chirps"]) if rain3 else None,
+            emissions=x and dict(meta(x), **x["data"]),
             volcanic_years=volcano, **result)))
     if globe:
         write(pub / "globe.json", round_floats(dict(schema_version=SCHEMA_VERSION, **flag, start=power.START, cities=globe)))
@@ -198,9 +256,11 @@ def build(cities: list[dict], paths: Paths, sources: dict, report: Report, demo:
                 entry |= dict(fetched_at=min(f["fetched_at"] for f in files), data_through=(max if key == "ghcn" else min)(f["data_through"] for f in files))
         elif raw[key]:
             entry |= dict(fetched_at=raw[key]["fetched_at"], data_through=raw[key]["data_through"])
+            if key == "chirps":
+                entry |= dict(cities=counts["chirps"], cities_total=len(cities))
         status[key] = entry
     write(pub / "status.json", dict(schema_version=SCHEMA_VERSION, **flag, sources=status))
-    print(f"Built {counts['power']} of {len(cities)} cities, {counts['era5']} cross-checked with ERA5, {counts['ghcn']} with a station search")
+    print(f"Built {counts['power']} of {len(cities)} cities, {counts['era5']} cross-checked with ERA5, {counts['ghcn']} with a station search, {counts['chirps']} with CHIRPS, {counts['trace']} with emissions")
 
 
 def main(argv=None) -> None:
@@ -208,6 +268,7 @@ def main(argv=None) -> None:
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--only", default=",".join(ALL))
     ap.add_argument("--era5-limit", type=int, default=20)
+    ap.add_argument("--chirps-minutes", type=float, default=25)
     args = ap.parse_args(argv)
     wanted = [] if args.offline else args.only.split(",")
     if FIRST_RELEASE <= set(wanted):
@@ -219,6 +280,10 @@ def main(argv=None) -> None:
     for key in wanted:
         if key == "power":
             fetch_power(sources[key], cities, paths, report)
+        elif key == "chirps":
+            fetch_chirps(sources[key], cities, paths, report, args.chirps_minutes)
+        elif key == "trace":
+            fetch_trace(sources[key], cities, paths, report)
         elif key == "ghcn":
             fetch_ghcn(sources[key], cities, paths, report)
         elif key == "era5":

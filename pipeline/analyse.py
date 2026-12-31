@@ -19,6 +19,7 @@ BASELINE = (1991, 2020)
 MIN_BASELINE_YEARS = 25
 MAX_IMPOSSIBLE = 10  # months
 DRY_YEAR_MM = 100
+MIN_CALIBRATION = 240  # months
 OTHER_INDICES = ("dmi", "nao", "sam")
 
 
@@ -47,7 +48,7 @@ def _compare(groups, phase, variable, minimum):
     return stats.difference(a, b)
 
 
-def _link(values, roni, volcano_years, second) -> dict | None:
+def _link(values, roni, volcano_years, second, third=None) -> dict | None:
     """Does the season move with the strength of El Niño and La Niña, using every year?
 
     Rank correlation with RONI after removing the long-term trend from both.
@@ -66,10 +67,13 @@ def _link(values, roni, volcano_years, second) -> dict | None:
         "holds" if quiet["r"] * res["r"] > 0 and abs(quiet["r"]) >= abs(res["r"]) / 2 else "weakens")
     res["second_check"] = "not_available" if other is None else (
         "agrees" if other["r"] * res["r"] > 0 and _excludes_zero(other) else "does_not_confirm")
+    other = corr(third) if third else None
+    if other:
+        res["third_check"] = "agrees" if other["r"] * res["r"] > 0 and _excludes_zero(other) else "does_not_confirm"
     return res
 
 
-def compare_seasons(series, variable, phases, volcano_years, second=None, roni=None) -> list[dict]:
+def compare_seasons(series, variable, phases, volcano_years, second=None, roni=None, third=None) -> list[dict]:
     """El Niño and La Niña against neutral years, for all 12 seasons, plus one
     overall link per season if `roni` is given. All tests share one correction.
 
@@ -94,7 +98,11 @@ def compare_seasons(series, variable, phases, volcano_years, second=None, roni=N
             sv = seasonal(second, season, variable)
             second_groups = _groups(stats.detrend(sv) if variable == "temp" else sv, phase)
         dry = variable == "rain" and (neutral_mean or 0) < DRY_MM
-        link = _link(values, roni[season], volcano_years, sv) if roni and not dry else None
+        third_values = third_groups = None
+        if third:
+            third_values = seasonal(third, season, variable)
+            third_groups = _groups(third_values, phase)
+        link = _link(values, roni[season], volcano_years, sv, third_values) if roni and not dry else None
         row["link"] = link or dict(status="too_dry" if dry else "too_few")
         if link:
             tests.append(link)
@@ -122,12 +130,16 @@ def compare_seasons(series, variable, phases, volcano_years, second=None, roni=N
             else:
                 res["second_check"] = "agrees" if other["diff"] * res["diff"] > 0 and _excludes_zero(other) else "does_not_confirm"
                 res["second"] = other
+            other = _compare(third_groups, p, variable, MIN_GROUP) if third_groups else None
+            if other:
+                res["third_check"] = "agrees" if other["diff"] * res["diff"] > 0 and _excludes_zero(other) else "does_not_confirm"
+                res["third"] = other
             row[p] = res
             tests.append(res)
         out.append(row)
     for res, q in zip(tests, stats.benjamini_hochberg([t["p"] for t in tests])):
         res["q"] = q
-        res["status"] = _verdict(q <= SEASON_ALPHA and _excludes_zero(res), res["volcano_check"] == "weakens", res["second_check"])
+        res["status"] = _verdict(q <= SEASON_ALPHA and _excludes_zero(res), res["volcano_check"] == "weakens" or res.get("third_check") == "does_not_confirm", res["second_check"])
     return out
 
 
@@ -139,9 +151,11 @@ def _verdict(found: bool, weakened: bool, second: str) -> str:
     return "signal" if second == "agrees" else "signal_unchecked"
 
 
-def city_trend(series, variable, second=None, station=None) -> dict:
+def city_trend(series, variable, second=None, station=None, third=None) -> dict:
     values = annual(series, variable)
     out = dict(years=[[y, round(v, 2)] for y, v in values.items()])
+    if third:
+        out["third_years"] = [[y, round(v, 2)] for y, v in annual(third, variable).items()]
     if second:
         out["second_years"] = [[y, round(v, 2)] for y, v in annual(second, variable).items()]
     if len(values) < MIN_TREND_YEARS:
@@ -160,6 +174,13 @@ def city_trend(series, variable, second=None, station=None) -> dict:
         similar = s["slope"] * t["slope"] > 0 and 0.5 <= s["slope"] / t["slope"] <= 2
         check = "agrees" if similar and _excludes_zero(s) else "does_not_confirm"
     t["second_check"] = check
+    tv = annual(third, variable) if third else {}
+    if len(tv) >= MIN_TREND_YEARS:
+        s = stats.trend(tv)
+        t["third"] = s
+        ok = s["slope"] * t["slope"] > 0 and 0.5 <= s["slope"] / t["slope"] <= 2 and _excludes_zero(s)
+        t["third_check"] = "agrees" if ok else "does_not_confirm"
+        weakened = weakened or not ok
     if station and "trend" in station:
         # A station can only make us more careful. City heat makes station warming
         # larger than an area average, so for temperature only the direction counts.
@@ -272,21 +293,65 @@ def by_season(rows: list[dict], key: str) -> dict[str, dict[int, object]]:
     return out
 
 
-def analyse_city(city, power, era5, enso_rows, indices, volcano_years, stations=None) -> dict:
+def station_links(station: dict | None, variable, roni) -> list[dict]:
+    """The El Niño test on the station's own record. Shown beside the verdicts, not used in them."""
+    if not station:
+        return []
+    out = []
+    for season in SEASONS:
+        values = seasonal(station["data"], season, variable)
+        if not values or (variable == "rain" and sum(values.values()) / len(values) < DRY_MM):
+            continue
+        years = [y for y in values if y in roni[season]]
+        if len(years) >= MIN_CORR_YEARS:
+            res = stats.partial_rank_correlation([roni[season][y] for y in years], [values[y] for y in years], [years])
+            out.append(dict(res, season=season))
+    for res, q in zip(out, stats.benjamini_hochberg([r["p"] for r in out])):
+        res["q"] = q
+        res["status"] = "signal" if q <= SEASON_ALPHA else "no_signal"
+    return out
+
+
+def calibrate(temp: dict[str, float], station: dict | None, era5: dict | None) -> tuple[dict[str, float], dict | None]:
+    """Shift NASA's temperatures so their average matches the station, or ERA5 where there is none.
+
+    NASA's area can sit hundreds of metres above or below the city. One constant is
+    added to every month, so trends, differences and El Niño results do not change.
+    """
+    for kind, ref in (("station", station and station["data"]), ("era5", era5)):
+        both = [m for m in ref if m in temp] if ref else []
+        if len(both) >= MIN_CALIBRATION:
+            shift = sum(ref[m] - temp[m] for m in both) / len(both)
+            return {m: v + shift for m, v in temp.items()}, dict(to=kind, shift=shift, n=len(both))
+    return temp, None
+
+
+def analyse_city(city, power, era5, enso_rows, indices, volcano_years, stations=None, chirps=None) -> dict:
     phases, roni = by_season(enso_rows, "phase"), by_season(enso_rows, "roni")
     result = dict(city=city)
     for v in ("temp", "rain"):
-        second = era5[v] if era5 else None
+        series, second = power[v], era5[v] if era5 else None
+        third = chirps if v == "rain" else None
         near = stations[v] if stations else None
         if v == "rain":
-            near = screen_station(near, power[v], second)
-        station = compare_station(near, power[v], v)
+            near = screen_station(near, series, second)
+        station = compare_station(near, series, v)
+        if station:
+            station["links"] = station_links(near, v, roni)
+            finer = compare_station(near, third, v) if third else None
+            if finer:
+                station["third_r"] = finer["r"]
+        calibration = None
+        if v == "temp":
+            series, calibration = calibrate(series, near, second)
         result[v] = dict(
-            trend=city_trend(power[v], v, second, station),
-            seasons=compare_seasons(power[v], v, phases, volcano_years, second, roni),
-            patterns=other_patterns(power[v], v, roni, indices),
+            trend=city_trend(series, v, second, station, third),
+            seasons=compare_seasons(series, v, phases, volcano_years, second, roni, third),
+            patterns=other_patterns(series, v, roni, indices),
             station=station,
         )
+        if calibration:
+            result[v]["calibration"] = calibration
     return result
 
 

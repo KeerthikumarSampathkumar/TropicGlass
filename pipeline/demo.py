@@ -47,6 +47,7 @@ def make(out: Path) -> None:
     if igcc:  # published figures are used as they are
         write(paths.raw / "igcc.json", igcc)
     cities = load_cities()
+    chirps = dict(places={}, cells={}, data={})
     for c in cities:
         r = np.random.default_rng(zlib.crc32(c["id"].encode()))
         effect, base_t, amp = r.normal(0, 0.5), 28 - abs(c["lat"]) * 0.4, abs(c["lat"]) * 0.25
@@ -63,7 +64,13 @@ def make(out: Path) -> None:
             if kind == "power":
                 fake = lambda s, k: dict(id="DEMO", name="DEMO STATION", km=9.0, elevation_m=50.0, lat=0, lon=0, data={m: round(max(0.0, v * k + r.normal(0, 0.3)), 3) for m, v in s.items()})
                 save(f"ghcn/{c['id']}", dict(rain=fake(rain, 1.1), temp=fake(temp, 1.0)), end, lat=c["lat"], lon=c["lon"])
+            if kind == "era5":
+                chirps["places"][c["id"]] = [c["lat"], c["lon"]]
+                chirps["data"][c["id"]] = {m: round(max(0.0, v * 0.95 + r.normal(0, 0.2)), 3) for m, v in rain.items()}
+                parts = {k: int(r.gamma(2, 2e6)) for k in ("power", "transportation", "buildings", "manufacturing", "waste", "fossil-fuel-operations", "mineral-extraction")}
+                save(f"trace/{c['id']}", dict(area=dict(id="demo", name="DEMO AREA"), year=LAST, total=sum(parts.values()), sectors=dict(sorted(parts.items(), key=lambda kv: -kv[1]))), str(LAST), lat=c["lat"], lon=c["lon"])
             save(f"{kind}/{c['id']}", dict(temp=temp, rain=rain), end, lat=c["lat"], lon=c["lon"])
+    save("chirps", chirps, end)
     build(cities, paths, load_sources(), Report(None), demo=True)
 
 

@@ -6,6 +6,7 @@ import { dataTable, h, link } from '../dom';
 import { glass } from '../glass';
 import { country, digits, localSeason, monthYear, date, num, range, seasonName, signed, unit } from '../format';
 import { t, type Key } from '../i18n';
+import en from '../locales/en.json';
 import { picture, shareButtons } from '../share';
 import { missing } from './shared';
 
@@ -67,7 +68,8 @@ function explain(row: SeasonRow, phase: EventPhase, v: Variable): HTMLElement {
   return h('p', {}, h('strong', {}, t('detail_line', { ...counts, diff: signed(d.diff, digits(v)) + u, range: range(d, digits(v), u) })), ' ',
     t(r.status === 'no_signal' && clearLink(row.link) ? 'detail_alone' : `detail_${r.status}` as Key),
     r.status === 'mixed' && r.volcano_check === 'weakens' && ` ${t('check_volcano_weakens')}`,
-    r.status === 'mixed' && r.second_check === 'does_not_confirm' && ` ${t('check_second_fails', { diff: second ?? '' })}`);
+    r.status === 'mixed' && r.second_check === 'does_not_confirm' && ` ${t('check_second_fails', { diff: second ?? '' })}`,
+    r.status === 'mixed' && r.third_check === 'does_not_confirm' && ` ${t('check_third_fails')}`);
 }
 
 function detail(row: SeasonRow, v: Variable): HTMLElement {
@@ -77,7 +79,8 @@ function detail(row: SeasonRow, v: Variable): HTMLElement {
     linked(row.link) && h('p', {}, h('strong', {}, t('detail_link', { r: signed(row.link.r, 2), range: range(row.link, 2, ''), n: row.link.n })), ' ',
       t(row.link.status === 'no_signal' ? 'detail_no_signal' : `detail_${row.link.status}`),
       row.link.status === 'mixed' && row.link.volcano_check === 'weakens' && ` ${t('check_volcano_weakens')}`,
-      row.link.status === 'mixed' && row.link.second_check === 'does_not_confirm' && ` ${t('check_second_link')}`),
+      row.link.status === 'mixed' && row.link.second_check === 'does_not_confirm' && ` ${t('check_second_link')}`,
+      row.link.status === 'mixed' && row.link.third_check === 'does_not_confirm' && ` ${t('check_third_fails')}`),
     ...EVENTS.map((p) => explain(row, p, v)),
     row.years.length > 0 && dots(t('detail_label', { season: name }), t(`${v}_axis`), [
       { name: t('el_nino'), phase: 'el_nino', points: pick((p) => p === 'el_nino') },
@@ -123,6 +126,19 @@ function seasons(file: CityFile, v: Variable): HTMLElement {
     holder, h('p', { class: 'note' }, t('not_cause')));
 }
 
+function emissions(e: NonNullable<CityFile['emissions']>): HTMLElement {
+  const rows = Object.entries(e.sectors).filter(([, v]) => v > 0);
+  const top = Math.max(...rows.map(([, v]) => v));
+  const name = (k: string) => { const key = `em_${k}`; return key in en ? t(key as Key) : k; };
+  return h('section', {}, h('h2', {}, t('em_title')),
+    h('p', { class: 'lede' }, t('em_line', { v: num(e.total / 1e6, 1), year: e.year, area: e.area.name })),
+    h('ul', { class: 'ranges amounts' }, ...rows.map(([k, v]) => h('li', {}, h('span', { class: 'name' }, name(k)),
+      h('span', { class: 'amount', 'aria-hidden': 'true' }, h('span', { style: `width:${(100 * v) / top}%` })),
+      h('span', { class: 'fig' }, h('strong', {}, `${num(v / 1e6, v < 1e5 ? 2 : 1)} Mt`), ' ', h('span', { class: 'soft small' }, `${num((100 * v) / e.total, 0)}%`))))),
+    h('p', { class: 'note' }, t('em_note'), ' ', link('#/global', t('wa_title'))),
+    h('p', { class: 'soft small' }, t('em_source')));
+}
+
 function trend(tr: Trend, v: Variable): HTMLElement {
   const out = h('section', {}, h('h2', {}, t('trend_title')));
   const u = v === 'rain' ? ' mm' : ' °C';
@@ -135,22 +151,31 @@ function trend(tr: Trend, v: Variable): HTMLElement {
       h('p', { class: 'lede' }, isClear ? t(`trend_${tr.slope > 0 ? 'up' : 'down'}_${v}` as Key, { v: num(Math.abs(tr.slope), d) }) : t(tr.status === 'mixed' ? 'trend_mixed' : 'trend_none')),
       h('p', {}, t('trend_range', { v: signed(tr.slope, d) + u, range: range(tr, d, u), n: tr.n, start: tr.start, end: tr.end }), ' ',
         t(tr.second && tr.status === 'no_signal' ? 'trend_second_plain' : `trend_second_${tr.second_check}`, { v: tr.second ? signed(tr.second.slope, d) + u : '' })));
+    if (tr.third) out.append(h('p', {}, t(tr.status === 'no_signal' ? 'trend_third_plain' : `trend_third_${tr.third_check!}`, { v: signed(tr.third.slope, d) + u, range: range(tr.third, d, u) })));
     if (tr.station_check === 'does_not_confirm' && tr.status === 'mixed') out.append(h('p', {}, t('trend_station_fails')));
     if (tr.since_1988) out.append(h('p', { class: 'note' }, t('trend_rain_warning', { v: signed(tr.since_1988.slope, d) + u, range: range(tr.since_1988, d, u) })));
     if (isClear) for (const y of [tr.start, tr.end]) line.push([y, tr.intercept + (tr.slope / 10) * y]);
   }
   const second = tr.second_years ?? [];
   const lookup = new Map(second);
+  const third = tr.third_years ?? [];
+  const lookup3 = new Map(third);
   out.append(
     lines(t(`trend_label_${v}`), t(`trend_${v}_axis`), [
       { name: t('series_nasa'), points: tr.years, colour: '--ink' },
       ...(second.length ? [{ name: t('series_era5'), points: second, colour: '--mute', width: 1.5 }] : []),
+      ...(third.length ? [{ name: 'CHIRPS', points: third, colour: '--third', width: 1.5 }] : []),
       ...(line.length ? [{ name: t('series_trend'), points: line, colour: '--accent', dash: [6, 4] }] : []),
     ], v === 'rain' ? 0 : 1),
-    dataTable(t('show_table'), [t('year'), t('series_nasa'), ...(second.length ? [t('series_era5')] : [])],
-      tr.years.map(([y, x]) => [y, num(x, v === 'rain' ? 0 : 2), ...(second.length ? [lookup.has(y) ? num(lookup.get(y)!, v === 'rain' ? 0 : 2) : '–'] : [])])),
+    dataTable(t('show_table'), [t('year'), t('series_nasa'), ...(second.length ? [t('series_era5')] : []), ...(third.length ? ['CHIRPS'] : [])],
+      tr.years.map(([y, x]) => [y, num(x, v === 'rain' ? 0 : 2), ...(second.length ? [lookup.has(y) ? num(lookup.get(y)!, v === 'rain' ? 0 : 2) : '–'] : []), ...(third.length ? [lookup3.has(y) ? num(lookup3.get(y)!, 0) : '–'] : [])])),
     h('p', { class: 'note' }, t('trend_no_cause')));
   return out;
+}
+
+function stationLinks(links: NonNullable<Station['links']>): string {
+  const found = links.filter((l) => l.status === 'signal').map((l) => seasonName(l.season));
+  return found.length ? t('station_links', { n: found.length, m: links.length, seasons: found.join(', ') }) : t('station_links_none', { m: links.length });
 }
 
 function station(s: Station | null | undefined, fetched: boolean, nasa: [number, number][], v: Variable): HTMLElement {
@@ -159,19 +184,21 @@ function station(s: Station | null | undefined, fetched: boolean, nasa: [number,
   const d = v === 'rain' ? 0 : 1;
   const [u, fine] = v === 'rain' ? [' mm', 0] : [' °C', 2];
   const mine = new Map(nasa);
-  out.append(
+  out.append(...[
     h('p', { class: 'lede' }, t(`station_${s.match}_${v}`)),
     h('p', {}, t('station_where', { name: s.name, km: num(s.km, 0) }), ' ',
       t('station_detail', { r: num(s.r, 2), n: s.n, start: monthYear(s.start), end: monthYear(s.end) }), ' ',
       t(`station_${s.bias >= 0 ? 'more' : 'less'}_${s.bias_unit === 'mm' ? 'mm' : v}`, { v: num(Math.abs(s.bias), d) }), ' ',
       s.trend && t('station_trend', { n: s.trend.station.n, a: signed(s.trend.station.slope, fine) + u, b: signed(s.trend.nasa.slope, fine) + u }),
-      !!s.removed && ` ${t('station_removed', { n: s.removed })}`),
+      !!s.removed && ` ${t('station_removed', { n: s.removed })}`,
+      s.third_r !== undefined && ` ${t('station_third', { r: num(s.third_r, 2) })}`),
+    s.links && s.links.length > 0 && h('p', {}, stationLinks(s.links)),
     ...(s.years.length > 1 ? [
       lines(t('station_label'), t(`trend_${v}_axis`), [
         { name: t('series_station'), points: s.years, colour: '--accent', width: 2.5 },
         { name: t('series_nasa'), points: nasa, colour: '--ink' }], d),
       dataTable(t('show_table'), [t('year'), t('series_station'), t('series_nasa')], s.years.map(([y, x]) => [y, num(x, fine), mine.has(y) ? num(mine.get(y)!, fine) : '–']))] : []),
-    h('p', { class: 'note' }, t('station_note')));
+    h('p', { class: 'note' }, t('station_note'))].filter((x): x is HTMLElement => !!x));
   return out;
 }
 
@@ -211,7 +238,7 @@ export async function city(id: string): Promise<HTMLElement> {
     const f = findings(place.name, v, file[v].seasons);
     found.replaceChildren(h('p', { class: 'big' }, f.head), ...(f.body ? [h('p', {}, f.body)] : []));
     disc.replaceChildren(glass(file[v].seasons, v, place.name));
-    body.replaceChildren(seasons(file, v), trend(file[v].trend, v), station(file[v].station, !!file.ghcn, file[v].trend.years, v), patterns(file[v].patterns, v));
+    body.replaceChildren(seasons(file, v), trend(file[v].trend, v), station(file[v].station, !!file.ghcn, file[v].trend.years, v), patterns(file[v].patterns, v), ...(file.emissions ? [emissions(file.emissions)] : []));
   };
   // A desert city has no usable rainfall comparison, so open on temperature.
   show(file.rain.seasons.some((r) => 'r' in r.link) ? 'rain' : 'temp');
@@ -225,5 +252,6 @@ export async function city(id: string): Promise<HTMLElement> {
   h('section', {}, h('h2', {}, t('about_data')),
     h('p', {}, t('city_context', { start: years[0]?.[0] ?? '–', end: monthYear(file.power.data_through), city: place.name }), ' ', t('gridded_note'),
       up !== null && up !== undefined && ` ${t('elevation_note', { m: num(up, 0) })}`),
+    file.temp.calibration && h('p', {}, t(`calibrated_${file.temp.calibration.to}`, { v: signed(file.temp.calibration.shift, 1) })),
     h('p', { class: 'soft small' }, t('fetched_line', { name: t('series_nasa'), date: date(file.power.fetched_at) }), file.era5 && ` ${t('fetched_line', { name: t('series_era5'), date: date(file.era5.fetched_at) })}`)));
 }

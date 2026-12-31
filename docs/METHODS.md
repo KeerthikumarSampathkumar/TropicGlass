@@ -35,6 +35,8 @@ For each city, variable and 3-month season:
 
 **Second dataset.** ERA5 must show a difference, or an overall link, in the same direction with an interval that excludes zero.
 
+**Third dataset, rainfall only.** [CHIRPS v3](https://www.chc.ucsb.edu/data/chirps3) works at about 5 km instead of 55 km. Once its record is complete, it must pass the same check as ERA5, or the result becomes "mixed". It is partly built from rain gauges, so it is not independent of the stations below.
+
 ## Trends
 
 Theil–Sen slope over full years, at least 30 of them. The 95% interval is widened by √((1+r)/(1−r)), where r is the lag-1 autocorrelation when positive. ERA5 must show a clear trend in the same direction, between half and twice the size. Rainfall trends must also keep their direction and half their size from 1988 on, because [MERRA-2 rainfall has a jump in 1987](https://gs6101-gmao.gsfc.nasa.gov/science-snapshots/merra-2-global-precipitation-time-series). Trends are not corrected for the number of cities.
@@ -50,6 +52,18 @@ NASA and the station are compared on departures from each calendar month's own a
 **Effect on trends.** A station with 30 full years can turn a clear trend into "mixed", never the reverse. For rainfall it must agree in direction and within a factor of two over the same years. For temperature only the direction counts, because city stations often warm faster than the wider area. This rule was added after the first download, where Chennai's station showed almost none of NASA's rise in rainfall. It does not affect the El Niño tests.
 
 The station is not fully independent, because NASA's rainfall is adjusted with rain gauges in many regions.
+
+**The El Niño test on the station itself.** Where a station has at least 25 years for a season, we run the overall link test on its record alone. The result is shown beside the verdicts and does not change them.
+
+## Matching temperatures to the city
+
+NASA's area can sit well above or below the city: about 760 m lower for Bogotá, 560 m higher for Vancouver. We add one constant to every month so that its average matches the station over their shared months, or ERA5 where no station is suitable. Trends, comparisons and El Niño results do not change.
+
+We first tried the usual height correction, 6.5 °C per km. Across 51 stations it cut the average error only from 1.23 to 1.05 °C, and it made Lima and Santiago much worse. ERA5's average error was 0.71 °C, which is why it is the fallback.
+
+## City emissions
+
+From [Climate TRACE](https://climatetrace.org), for the urban area that contains the city centre and the latest year with all 12 months. They are shown for information. Greenhouse gases mix through the whole atmosphere, so a city's own emissions cannot explain its own trend.
 
 ## Other patterns
 
@@ -68,4 +82,5 @@ Both show each season against the same season's 1991–2020 average, which needs
 - Neighbouring years are treated as independent, though La Niña often lasts two or three winters.
 - NASA and ERA5 share many of the same observations, so their agreement is not full independence.
 - Only the same season is compared. Delayed effects are missed.
+- CHIRPS uses a changing number of rain gauges over the years, which can affect its trends.
 - The 1.38 °C human-caused warming for 2025 is the annual figure. The paper's abstract quotes 1.37 °C, which uses the IPCC SR1.5 definition.

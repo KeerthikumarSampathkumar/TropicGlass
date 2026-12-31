@@ -13,9 +13,10 @@ export type Diff = Range & { diff: number };
 export interface Checks {
   volcano_check: 'holds' | 'weakens' | 'not_possible';
   second_check: 'agrees' | 'does_not_confirm' | 'not_available';
+  third_check?: 'agrees' | 'does_not_confirm';
 }
 export interface Comparison extends Diff, Checks {
-  status: Verdict; p: number; q: number; percent?: Diff; second?: Diff;
+  status: Verdict; p: number; q: number; percent?: Diff; second?: Diff; third?: Diff;
 }
 export type Result = Comparison | { status: 'too_few' | 'too_dry' };
 export type Link = (Range & Checks & { status: Verdict; r: number; n: number; p: number; q: number }) | { status: 'too_few' | 'too_dry' };
@@ -25,18 +26,19 @@ export interface SeasonRow {
   el_nino: Result; la_nina: Result; link: Link;
 }
 export interface Slope extends Range { slope: number; intercept: number; n: number; start: number; end: number }
-export type Trend = { years: [number, number][]; second_years?: [number, number][]; n: number } & (
+export type Trend = { years: [number, number][]; second_years?: [number, number][]; third_years?: [number, number][]; n: number } & (
   | { status: 'too_few' }
-  | ({ status: Verdict; since_1988?: Slope; second?: Slope; second_check: Comparison['second_check']; station_check?: 'agrees' | 'does_not_confirm' } & Slope));
+  | ({ status: Verdict; since_1988?: Slope; second?: Slope; second_check: Comparison['second_check']; station_check?: 'agrees' | 'does_not_confirm'; third?: Slope; third_check?: 'agrees' | 'does_not_confirm' } & Slope));
 export interface Pattern extends Range { season: string; index: string; r: number; n: number; p: number; q: number; status: 'signal' | 'no_signal' }
 export interface Station {
   name: string; km: number; elevation_m: number | null; r: number; n: number; start: string; end: string;
-  match: 'close' | 'partly' | 'poor'; bias: number; bias_unit?: 'degrees' | 'percent' | 'mm'; removed?: number; years: [number, number][]; trend?: { station: Slope; nasa: Slope };
+  match: 'close' | 'partly' | 'poor'; bias: number; bias_unit?: 'degrees' | 'percent' | 'mm'; removed?: number; third_r?: number; links?: { season: string; r: number; status: 'signal' | 'no_signal' }[]; years: [number, number][]; trend?: { station: Slope; nasa: Slope };
 }
 export interface CityFile {
-  demo?: boolean; city: City; power: Meta & { cell_elevation_m: number | null }; era5: Meta | null; ghcn?: Meta | null; volcanic_years: number[];
+  demo?: boolean; city: City; power: Meta & { cell_elevation_m: number | null }; era5: Meta | null; ghcn?: Meta | null; chirps?: Meta | null;
+  emissions?: (Meta & { area: { id: string; name: string }; year: number; total: number; sectors: Record<string, number> }) | null; volcanic_years: number[];
   rain: { trend: Trend; seasons: SeasonRow[]; patterns: Pattern[]; station?: Station | null };
-  temp: { trend: Trend; seasons: SeasonRow[]; patterns: Pattern[]; station?: Station | null };
+  temp: { calibration?: { to: 'station' | 'era5'; shift: number; n: number }; trend: Trend; seasons: SeasonRow[]; patterns: Pattern[]; station?: Station | null };
 }
 export interface GlobeFile {
   demo?: boolean; start: number;
