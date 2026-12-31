@@ -26,66 +26,82 @@ export function legend(scale: 'temp' | 'rain' | 'warming' | 'link', low: string,
   return h('div', { class: 'legend' }, h('span', {}, low), h('span', { class: 'ramp', style: `background:${gradient(scale)}` }), h('span', {}, high));
 }
 
+const STEP = Math.PI / 6;
+/** Month names run longer in some languages, so leave them room. */
+const margin = (size: number) => {
+  const longest = Math.max(...SEASONS.map((_, i) => monthShort(i).length));
+  return Math.max(22, size * 0.045) * (longest > 3 ? 1.6 : 1);
+};
+function geometry(size: number, first: number, last: number) {
+  const outer = size / 2 - margin(size);
+  const inner = outer * 0.2;
+  return { mid: size / 2, outer, inner, ring: (outer - inner) / Math.max(1, last - first + 1) };
+}
+
+export function span(rows: SeasonRow[]): [number, number] {
+  const years = rows.flatMap((r) => r.years.map((y) => y[0]));
+  return years.length ? [Math.min(...years), Math.max(...years)] : [0, 0];
+}
+
+/** Draw the disc into any canvas. The saved image uses this too. */
+export function paint(ctx: CanvasRenderingContext2D, size: number, values: Map<string, number>, first: number, last: number, v: Variable, mark?: { s: number; y: number }): void {
+  const { mid, outer, inner, ring } = geometry(size, first, last);
+  const wedge = (s: number, y: number) => {
+    const a = s * STEP - Math.PI / 2 - STEP / 2;
+    const r = inner + (y - first) * ring;
+    ctx.beginPath();
+    ctx.arc(mid, mid, r + ring + 0.3, a, a + STEP);
+    ctx.arc(mid, mid, r, a + STEP, a, true);
+    ctx.closePath();
+  };
+  SEASONS.forEach((code, s) => {
+    for (let y = first; y <= last; y++) {
+      const d = values.get(`${code}${y}`);
+      wedge(s, y);
+      ctx.fillStyle = d === undefined ? 'rgb(160 200 195 / .08)' : colour(v, d);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#a9c2be';
+    ctx.font = `500 ${Math.max(13, size * 0.024)}px 'Atkinson Hyperlegible Next Variable', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const at = s * STEP - Math.PI / 2;
+    const reach = outer + margin(size) * 0.52;
+    ctx.fillText(monthShort(s), mid + Math.cos(at) * reach, mid + Math.sin(at) * reach);
+  });
+  ctx.strokeStyle = 'rgb(6 25 28 / .55)';
+  ctx.lineWidth = Math.max(1, size / 480);
+  for (let s = 0; s < 12; s++) {
+    const a = s * STEP - Math.PI / 2 - STEP / 2;
+    ctx.beginPath();
+    ctx.moveTo(mid + Math.cos(a) * inner, mid + Math.sin(a) * inner);
+    ctx.lineTo(mid + Math.cos(a) * outer, mid + Math.sin(a) * outer);
+    ctx.stroke();
+  }
+  if (mark) {
+    wedge(mark.s, mark.y);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+}
+
 /** The city's record as a disc: one ring a year, the oldest inside, seasons around the clock. */
 export function glass(rows: SeasonRow[], v: Variable, city: string): HTMLElement {
   const values = departures(rows, v);
-  const years = [...new Set(rows.flatMap((r) => r.years.map((y) => y[0])))].sort((a, b) => a - b);
-  const [first, last] = [years[0] ?? 0, years.at(-1) ?? 0];
+  const [first, last] = span(rows);
   const canvas = h('canvas', { role: 'img', 'aria-label': t(`glass_label_${v}`, { city, start: first, end: last }) });
   const read = h('p', { class: 'read' }, t('glass_hint'));
   const ctx = canvas.getContext('2d')!;
-  const step = Math.PI / 6;
   let size = 0;
-  const geometry = () => { const outer = size / 2 - 22; const inner = outer * 0.2; return { mid: size / 2, outer, inner, ring: (outer - inner) / Math.max(1, last - first + 1) }; };
 
-  function draw(mark?: { s: number; y: number }) {
-    if (!size) return;
-    const { mid, outer, inner, ring } = geometry();
-    ctx.clearRect(0, 0, size, size);
-    const wedge = (s: number, y: number) => {
-      const a = s * step - Math.PI / 2 - step / 2;
-      const r = inner + (y - first) * ring;
-      ctx.beginPath();
-      ctx.arc(mid, mid, r + ring + 0.3, a, a + step);
-      ctx.arc(mid, mid, r, a + step, a, true);
-      ctx.closePath();
-    };
-    SEASONS.forEach((code, s) => {
-      for (let y = first; y <= last; y++) {
-        const d = values.get(`${code}${y}`);
-        wedge(s, y);
-        ctx.fillStyle = d === undefined ? 'rgb(160 200 195 / .08)' : colour(v, d);
-        ctx.fill();
-      }
-      ctx.fillStyle = '#a9c2be';
-      ctx.font = `500 13px 'Atkinson Hyperlegible Next Variable', sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const at = s * step - Math.PI / 2;
-      ctx.fillText(monthShort(s), mid + Math.cos(at) * (outer + 12), mid + Math.sin(at) * (outer + 12));
-    });
-    ctx.strokeStyle = 'rgb(6 25 28 / .55)';
-    ctx.lineWidth = 1;
-    for (let s = 0; s < 12; s++) {
-      const a = s * step - Math.PI / 2 - step / 2;
-      ctx.beginPath();
-      ctx.moveTo(mid + Math.cos(a) * inner, mid + Math.sin(a) * inner);
-      ctx.lineTo(mid + Math.cos(a) * outer, mid + Math.sin(a) * outer);
-      ctx.stroke();
-    }
-    if (mark) {
-      wedge(mark.s, mark.y);
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-  }
+  const draw = (mark?: { s: number; y: number }) => { if (size) { ctx.clearRect(0, 0, size, size); paint(ctx, size, values, first, last, v, mark); } };
   const look = (e: PointerEvent) => {
     const b = canvas.getBoundingClientRect();
-    const { mid, inner, ring } = geometry();
+    const { mid, inner, ring } = geometry(size, first, last);
     const [x, y] = [e.clientX - b.left - mid, e.clientY - b.top - mid];
     const year = first + Math.floor((Math.hypot(x, y) - inner) / ring);
-    const s = ((Math.round((Math.atan2(y, x) + Math.PI / 2) / step) % 12) + 12) % 12;
+    const s = ((Math.round((Math.atan2(y, x) + Math.PI / 2) / STEP) % 12) + 12) % 12;
     if (year < first || year > last) return;
     const d = values.get(`${SEASONS[s]}${year}`);
     read.textContent = `${seasonYear(SEASONS[s]!, year)}: ${d === undefined ? t('no_value') : `${amount(v, d)} ${t('vs_average')}`}`;

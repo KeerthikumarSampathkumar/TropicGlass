@@ -1,6 +1,8 @@
 # Tropic Glass
 
-Pick a city and see, in plain language, how El Niño, La Niña and long-term warming relate to its rainfall and temperature. Spin a globe of 54 cities, play back every season since 1981, and open a city to see its whole record as one disc.
+Pick a city and see, in plain language, how El Niño, La Niña and long-term warming relate to its rainfall and temperature. Spin a globe of 54 cities, play back every season since 1981, and open a city to see its whole record as one disc. Each city is checked against a nearby weather station, and its disc can be saved as an image.
+
+The site comes in English, Spanish, French, Hindi and Tamil. In recent versions of Chrome and Edge, readers can pick from about 30 more, translated on their own device.
 
 It is a static site with no backend, no database and no paid services. Python scripts fetch public data into JSON, GitHub Actions refreshes it monthly, and GitHub Pages hosts it.
 
@@ -42,7 +44,8 @@ npm run build
 | `pipeline/` | Fetching and calculations |
 | `data/raw/` | Data as fetched, one file per source or city |
 | `public/data/` | Results the site reads |
-| `src/` | The site. All text is in `src/locales/en.json`. |
+| `src/` | The site. All text is in `src/locales/`. |
+| `public/share.png` | The picture shown when someone shares the site's link. Its address is in `index.html`. |
 | `docs/METHODS.md` | How each number is worked out |
 | `docs/OPEN_QUESTIONS.md` | What this and similar tools can miss |
 | `docs/V2_RESEARCH.md` | Notes on groundwater and forests |

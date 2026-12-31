@@ -5,7 +5,7 @@ export type Verdict = 'signal' | 'signal_unchecked' | 'mixed' | 'no_signal';
 
 export interface Range { low: number; high: number }
 export interface Meta { url: string; fetched_at: string; data_through: string }
-export interface City { id: string; name: string; country: string; continent: string; lat: number; lon: number; ready: boolean }
+export interface City { id: string; name: string; country: string; continent: string; country_code?: string; lat: number; lon: number; ready: boolean }
 export interface EnsoSeason { season: string; year: number; roni: number; oni: number | null; phase: Phase }
 export interface EnsoFile { demo?: boolean; roni: Meta; oni: Meta | null; provisional: number; seasons: EnsoSeason[] }
 
@@ -29,10 +29,14 @@ export type Trend = { years: [number, number][]; second_years?: [number, number]
   | { status: 'too_few' }
   | ({ status: Verdict; since_1988?: Slope; second?: Slope; second_check: Comparison['second_check'] } & Slope));
 export interface Pattern extends Range { season: string; index: string; r: number; n: number; p: number; q: number; status: 'signal' | 'no_signal' }
+export interface Station {
+  name: string; km: number; elevation_m: number | null; r: number; n: number; start: string; end: string;
+  match: 'close' | 'partly' | 'poor'; bias: number; years: [number, number][]; trend?: { station: Slope; nasa: Slope };
+}
 export interface CityFile {
-  demo?: boolean; city: City; power: Meta & { cell_elevation_m: number | null }; era5: Meta | null; volcanic_years: number[];
-  rain: { trend: Trend; seasons: SeasonRow[]; patterns: Pattern[] };
-  temp: { trend: Trend; seasons: SeasonRow[]; patterns: Pattern[] };
+  demo?: boolean; city: City; power: Meta & { cell_elevation_m: number | null }; era5: Meta | null; ghcn?: Meta | null; volcanic_years: number[];
+  rain: { trend: Trend; seasons: SeasonRow[]; patterns: Pattern[]; station?: Station | null };
+  temp: { trend: Trend; seasons: SeasonRow[]; patterns: Pattern[]; station?: Station | null };
 }
 export interface GlobeFile {
   demo?: boolean; start: number;

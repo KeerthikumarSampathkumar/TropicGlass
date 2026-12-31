@@ -30,6 +30,12 @@ export function localSeason(code: string, lat: number): string {
   return names[(quarter + (lat < 0 ? 2 : 0)) % 4]!;
 }
 
+/** The country in the reader's language, where the browser knows it. */
+export function country(c: { country: string; country_code?: string }): string {
+  if (lang === 'en' || !c.country_code) return c.country;
+  try { return new Intl.DisplayNames([lang], { type: 'region' }).of(c.country_code) ?? c.country; } catch { return c.country; }
+}
+
 export const num = (v: number, digits = 1) =>
   new Intl.NumberFormat(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
 

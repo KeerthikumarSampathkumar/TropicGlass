@@ -45,6 +45,8 @@ def check_cities(cities: list[dict]) -> list[str]:
         if c["id"] in seen:
             problems.append(f"{label}: id is used twice")
         seen.add(c["id"])
+        if not re.fullmatch(r"[A-Z]{2}", c.get("country_code", "XX")):
+            problems.append(f"{label}: country_code must be two capital letters")
         if c["continent"] not in CONTINENTS:
             problems.append(f"{label}: continent must be one of {', '.join(sorted(CONTINENTS))}")
         for key, limit in (("lat", 90), ("lon", 180)):

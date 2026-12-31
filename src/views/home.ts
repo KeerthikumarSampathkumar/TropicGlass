@@ -1,7 +1,7 @@
 import { ribbon } from '../charts';
 import { load, type City, type EnsoFile, type GlobeFile } from '../data';
 import { dataTable, h } from '../dom';
-import { SEASONS, seasonName, seasonYear, signed } from '../format';
+import { country, SEASONS, seasonName, seasonYear, signed } from '../format';
 import { amount, legend } from '../glass';
 import { t, type Key } from '../i18n';
 import { globe, type Dot, type Scene } from '../map';
@@ -12,7 +12,7 @@ export const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').to
 export function search(cities: City[], query: string): City[] {
   const q = plain(query);
   return cities
-    .filter((c) => plain(`${c.name} ${c.country}`).split(' ').some((_, i, w) => w.slice(i).join(' ').startsWith(q)))
+    .filter((c) => plain(`${c.name} ${c.country} ${country(c)}`).split(' ').some((_, i, w) => w.slice(i).join(' ').startsWith(q)))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -42,7 +42,7 @@ function happening(e: EnsoFile | null): HTMLElement {
     h('p', {}, t('now_explain')));
 }
 
-const cityLink = (c: City) => h('li', {}, h('a', { href: `#/city/${c.id}` }, h('span', { class: 'name' }, c.name), ' ', h('span', { class: 'soft' }, c.country)));
+const cityLink = (c: City) => h('li', {}, h('a', { href: `#/city/${c.id}` }, h('span', { class: 'name' }, c.name), ' ', h('span', { class: 'soft' }, country(c))));
 
 function finder(cities: City[]): HTMLElement {
   const list = h('ul', { class: 'hits', 'aria-live': 'polite' });

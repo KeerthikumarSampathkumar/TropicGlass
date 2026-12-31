@@ -162,6 +162,35 @@ def city_trend(series, variable, second=None) -> dict:
     return out | t
 
 
+def compare_station(station: dict | None, series, variable) -> dict | None:
+    """How well do NASA's months follow a real station's? Shown to readers, not used in verdicts."""
+    if not station:
+        return None
+    ours = {m: v for m, v in station["data"].items() if m in series}
+    pairs = {c: [m for m in ours if m[5:] == c] for c in (f"{i:02d}" for i in range(1, 13))}
+    if len(ours) < 120 or any(len(v) < 5 for v in pairs.values()):
+        return None
+    a, b = [], []  # departures from each calendar month's own average
+    for ms in pairs.values():
+        ma, mb = sum(ours[m] for m in ms) / len(ms), sum(series[m] for m in ms) / len(ms)
+        a += [ours[m] - ma for m in ms]
+        b += [series[m] - mb for m in ms]
+    r = stats.correlation(a, b)
+    sa, sb = sum(ours.values()) / len(ours), sum(series[m] for m in ours) / len(ours)
+    if variable == "rain" and sa <= 0:
+        return None
+    years = annual(station["data"], variable)
+    out = dict({k: station[k] for k in ("id", "name", "km", "elevation_m")}, r=r, n=len(ours), start=min(ours), end=max(ours),
+               match="close" if r >= 0.8 else "partly" if r >= 0.5 else "poor",
+               bias=sb - sa if variable == "temp" else 100 * (sb / sa - 1),
+               years=[[y, round(v, 2)] for y, v in years.items()])
+    if len(years) >= MIN_TREND_YEARS:
+        nasa = annual(series, variable)
+        same = {y: nasa[y] for y in years if y in nasa}
+        out["trend"] = dict(station=stats.trend(years), nasa=stats.trend(same))
+    return out
+
+
 def other_patterns(series, variable, roni, indices) -> list[dict]:
     """Do other climate patterns go with this city's seasons, beyond ENSO and the trend?
 
@@ -202,7 +231,7 @@ def by_season(rows: list[dict], key: str) -> dict[str, dict[int, object]]:
     return out
 
 
-def analyse_city(city, power, era5, enso_rows, indices, volcano_years) -> dict:
+def analyse_city(city, power, era5, enso_rows, indices, volcano_years, stations=None) -> dict:
     phases, roni = by_season(enso_rows, "phase"), by_season(enso_rows, "roni")
     result = dict(city=city)
     for v in ("temp", "rain"):
@@ -211,6 +240,7 @@ def analyse_city(city, power, era5, enso_rows, indices, volcano_years) -> dict:
             trend=city_trend(power[v], v, second),
             seasons=compare_seasons(power[v], v, phases, volcano_years, second, roni),
             patterns=other_patterns(power[v], v, roni, indices),
+            station=compare_station(stations[v], power[v], v) if stations else None,
         )
     return result
 

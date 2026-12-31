@@ -5,11 +5,12 @@
 1. Open `config/cities.json` and add a line:
 
    ```json
-   {"id": "accra", "name": "Accra", "country": "Ghana", "continent": "Africa", "lat": 5.56, "lon": -0.20}
+   {"id": "accra", "name": "Accra", "country": "Ghana", "country_code": "GH", "continent": "Africa", "lat": 5.56, "lon": -0.20}
    ```
 
    - `id`: lowercase letters, digits and hyphens. It becomes the page address, so don't change it later.
    - `name`: as people there write it in Latin script, accents included.
+   - `country_code`: the two-letter ISO code. The site uses it to show the country's name in the reader's language.
    - `continent`: Africa, Asia, Europe, North America, South America or Oceania.
    - `lat`, `lon`: decimal degrees. South and west are negative. Two decimals are enough.
 
@@ -27,12 +28,16 @@ npm run dev
 
 ## Add a language
 
+The Spanish, French, Hindi and Tamil files were drafted with AI, and native speakers' corrections are very welcome. Take most care with "no clear signal", "mixed evidence" and "a link is not proof of cause". The methods text is still in English, so those keys (`m_...`) are missing from the files.
+
+To add one:
+
 1. Copy `src/locales/en.json` to, say, `src/locales/sw.json`.
 2. Translate the values. Keep the keys and the `{words in braces}`.
-3. Add the language to `locales` in `src/i18n.ts`.
+3. Add the language to `FILES` in `src/i18n.ts`, and to the translation test in `src/site.test.ts`.
 4. Open the site with `?lang=sw`. Month names and number formats follow by themselves.
 
-City and country names are not translated yet.
+City names are not translated. Country names are, by the browser.
 
 ## Change a calculation
 

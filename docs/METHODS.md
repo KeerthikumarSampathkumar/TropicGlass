@@ -39,6 +39,14 @@ For each city, variable and 3-month season:
 
 Theil–Sen slope over full years, at least 30 of them. The 95% interval is widened by √((1+r)/(1−r)), where r is the lag-1 autocorrelation when positive. ERA5 must show a clear trend in the same direction, between half and twice the size. Rainfall trends must also keep their direction and half their size from 1988 on, because [MERRA-2 rainfall has a jump in 1987](https://gs6101-gmao.gsfc.nasa.gov/science-snapshots/merra-2-global-precipitation-time-series). Trends are not corrected for the number of cities.
 
+## Weather stations
+
+For each city we search NOAA's GHCN-Monthly version 4 within 40 km and take the nearest station with at least 240 usable months since 1981. Rainfall and temperature can come from different stations. Temperature is NOAA's adjusted set. Rainfall values that failed quality control, or are missing more than one day, are left out.
+
+NASA and the station are compared on departures from each calendar month's own average, so the ordinary seasons do not inflate the match. A correlation of 0.8 or more is called close, 0.5 to 0.8 partial, and less than that poor. These cut-offs are our own rule of thumb.
+
+The station never changes a verdict. It is also not fully independent, because NASA's rainfall is adjusted with rain gauges in many regions.
+
 ## Other patterns
 
 Spearman partial correlations between each season and the Indian Ocean Dipole, North Atlantic Oscillation and Southern Annular Mode, holding RONI and the year constant. A second set asks whether the RONI link survives holding the Dipole constant. Each set is corrected for multiple testing. At least 25 years are needed.

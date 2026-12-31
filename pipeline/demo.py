@@ -60,6 +60,9 @@ def make(out: Path) -> None:
                 cycle = -math.cos((m - 1) / 6 * math.pi) * hemi
                 temp[k] = round(base_t + amp * cycle + 0.025 * (y - 1981) + 0.2 * effect * w + r.normal(0, 0.6) * noise, 2)
                 rain[k] = round(max(0.0, (3 + 2.4 * cycle) * (1 + 0.35 * effect * w) * r.gamma(6, 1 / 6)), 2)
+            if kind == "power":
+                fake = lambda s, k: dict(id="DEMO", name="DEMO STATION", km=9.0, elevation_m=50.0, lat=0, lon=0, data={m: round(max(0.0, v * k + r.normal(0, 0.3)), 3) for m, v in s.items()})
+                save(f"ghcn/{c['id']}", dict(rain=fake(rain, 1.1), temp=fake(temp, 1.0)), end, lat=c["lat"], lon=c["lon"])
             save(f"{kind}/{c['id']}", dict(temp=temp, rain=rain), end, lat=c["lat"], lon=c["lon"])
     build(cities, paths, load_sources(), Report(None), demo=True)
 

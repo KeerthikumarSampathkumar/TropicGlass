@@ -46,5 +46,14 @@
     "name": "Indicators of Global Climate Change 2025 (Forster et al., 2026)",
     "terms": "CC BY 4.0",
     "terms_url": "https://github.com/ClimateIndicator/data/blob/main/LICENSE"
+  },
+  "ghcn": {
+    "url": "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-monthly",
+    "temp_url": "https://www.ncei.noaa.gov/pub/data/ghcn/v4/ghcnm.tavg.latest.qcf.tar.gz",
+    "inventory_url": "https://www.ncei.noaa.gov/data/ghcnm/v4/precipitation/doc/ghcn-m_v4_prcp_inventory.txt",
+    "rain_url": "https://www.ncei.noaa.gov/data/ghcnm/v4/precipitation/access/",
+    "name": "NOAA GHCN-Monthly weather stations",
+    "terms": "US government data; citation asked for",
+    "terms_url": "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-monthly"
   }
 }

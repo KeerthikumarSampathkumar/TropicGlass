@@ -1,8 +1,10 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import type { Comparison, EnsoFile, Result, SeasonRow } from './data';
 import { localSeason, seasonName, seasonYear } from './format';
+import { translateInBrowser } from './i18n';
 import en from './locales/en.json';
+import { wrap } from './share';
 import { findings, verdict } from './views/city';
 import { departures } from './glass';
 import { headline, scene, search } from './views/home';
@@ -84,6 +86,36 @@ test('the glass and the globe use the same departures', () => {
       else expect(Math.abs(a! - g[v][i])).toBeLessThan(1.1);
     }
   }
+});
+
+test('translations keep every gap, and only use known keys', () => {
+  const gaps = (x: string) => (x.match(/\{\w+\}/g) ?? []).sort().join();
+  for (const code of ['es', 'fr', 'hi', 'ta']) {
+    const other = JSON.parse(readFileSync(`src/locales/${code}.json`, 'utf8')) as Record<string, string>;
+    const wrong = Object.entries(other).filter(([k, v]) => !(k in en) || gaps(v) !== gaps((en as Record<string, string>)[k]!)).map(([k]) => k);
+    expect({ code, wrong }).toEqual({ code, wrong: [] });
+    const missing = Object.keys(en).filter((k) => !(k in other) && !k.startsWith('m_') && !['site_title', 'series_nasa', 'series_era5', 'machine_note'].includes(k));
+    expect({ code, missing }).toEqual({ code, missing: [] });
+  }
+});
+
+test('browser translation keeps the English where a gap is lost', async () => {
+  vi.stubGlobal('localStorage', (() => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; })());
+  vi.stubGlobal('Translator', { availability: async () => 'downloadable', create: async () => ({ translate: async (x: string) => (x.includes('{range}') ? 'lost it' : `XX ${x}`) }) });
+  expect(await translateInBrowser('de', () => undefined)).toBe(true);
+  const saved = JSON.parse(localStorage.getItem('tropic-glass-de')!).strings;
+  expect(saved.rain).toBe('XX Rainfall');
+  expect(saved.detail_line).toBe(en.detail_line);
+  vi.stubGlobal('Translator', { availability: async () => 'unavailable' });
+  expect(await translateInBrowser('de', () => undefined)).toBe(false);
+  vi.unstubAllGlobals();
+});
+
+test('picture text wraps without losing words', () => {
+  const text = 'one two three four five';
+  const lines = wrap((x) => x.length, text, 9);
+  expect(lines.join(' ')).toBe(text);
+  expect(lines.every((l) => l.length <= 9)).toBe(true);
 });
 
 test('a short warm spell is not announced as El Niño', () => {

@@ -9,7 +9,7 @@ export function state(s: SourceStatus): string {
   return s.ok ? t('state_ok', when) : t(s.fetched_at ? 'state_failed' : 'state_failed_none', when);
 }
 
-const SECTIONS = ['enso', 'season', 'compare', 'checks', 'trend', 'patterns', 'limits'] as const;
+const SECTIONS = ['enso', 'season', 'compare', 'checks', 'trend', 'station', 'patterns', 'limits'] as const;
 
 export async function methods(): Promise<HTMLElement> {
   const status = await load<StatusFile>('status');
@@ -25,5 +25,5 @@ export async function methods(): Promise<HTMLElement> {
           h('td', {}, state(s)), h('td', {}, link(s.terms_url, s.terms)))))))),
     ...SECTIONS.map((k) => h('section', { class: 'prose' }, h('h2', {}, t(`m_${k}_h`)), h('p', {}, t(`m_${k}`)))),
     h('section', { class: 'prose' }, h('h2', {}, t('m_credit_h')), h('ul', { class: 'plain' },
-      ...(['power', 'era5', 'igcc', 'map', 'none'] as const).map((k) => h('li', {}, t(`m_credit_${k}`))))));
+      ...(['power', 'era5', 'ghcn', 'igcc', 'map', 'none'] as const).map((k) => h('li', {}, t(`m_credit_${k}`))))));
 }

@@ -3,11 +3,14 @@ import './style.css';
 import { destroyCharts } from './charts';
 import { load, type StatusFile } from './data';
 import { h, link } from './dom';
-import { lang, t } from './i18n';
+import { initLanguage, isRtl, lang, machine, setLanguage, t } from './i18n';
+import { languagePicker } from './language';
 import { city } from './views/city';
 import { global } from './views/global';
 import { home } from './views/home';
 import { methods } from './views/methods';
+
+await initLanguage(); // everything below is written in the reader's language
 
 const main = h('main', { id: 'main', tabindex: -1 });
 const links: [string, 'nav_now' | 'nav_global' | 'nav_methods'][] = [['#/', 'nav_now'], ['#/global', 'nav_global'], ['#/methods', 'nav_methods']];
@@ -44,12 +47,14 @@ async function route(first = false): Promise<void> {
 }
 
 document.documentElement.lang = lang;
+document.documentElement.dir = isRtl(lang) ? 'rtl' : 'ltr';
 main.append(h('p', {}, t('loading')));
-document.body.append(
+document.body.append(...[
   h('a', { class: 'skip', href: '#main', onClick: (e: Event) => { e.preventDefault(); main.focus(); } }, t('skip')),
   banner,
-  h('header', { class: 'top' }, h('a', { href: '#/', class: 'brand' }, t('site_title')), h('nav', {}, ...nav)),
-  main, h('footer', {}, t('footer')));
+  h('header', { class: 'top' }, h('a', { href: '#/', class: 'brand' }, t('site_title')), h('nav', {}, ...nav), h('div', { class: 'lang' }, ...languagePicker())),
+  machine && h('p', { class: 'machine', role: 'note' }, `${t('machine_note')} `, h('button', { type: 'button', lang: 'en', onClick: () => setLanguage('en') }, 'English')),
+  main, h('footer', {}, h('p', {}, t('footer')), t('translation_note') && h('p', {}, t('translation_note')))].filter((x) => x !== false));
 window.addEventListener('hashchange', () => void route());
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => void route(true));
 void route(true);

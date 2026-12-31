@@ -69,6 +69,12 @@ def trend(by_year: dict[int, float]) -> dict:
                 n=len(x), start=int(x.min()), end=int(x.max()))
 
 
+def correlation(a, b) -> float:
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    denom = np.sqrt((a @ a) * (b @ b))
+    return float(a @ b / denom) if denom > 1e-12 else 0.0
+
+
 def partial_rank_correlation(x, y, controls) -> dict:
     """Spearman correlation of x and y after removing the controls from both."""
     n, k = len(x), len(controls)

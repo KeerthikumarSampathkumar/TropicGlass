@@ -1,11 +1,12 @@
 import { dots, lines, rangeLane } from '../charts';
 import {
-  isCompared, load, shown, type City, type CityFile, type Comparison, type EventPhase, type Link, type Pattern, type Result, type SeasonRow, type Trend, type Variable,
+  isCompared, load, shown, type City, type CityFile, type Comparison, type EventPhase, type Link, type Pattern, type Result, type SeasonRow, type Station, type Trend, type Variable,
 } from '../data';
 import { dataTable, h, link } from '../dom';
 import { glass } from '../glass';
-import { digits, localSeason, monthYear, date, num, range, seasonName, signed, unit } from '../format';
+import { country, digits, localSeason, monthYear, date, num, range, seasonName, signed, unit } from '../format';
 import { t, type Key } from '../i18n';
+import { picture, shareButtons } from '../share';
 import { missing } from './shared';
 
 const EVENTS: EventPhase[] = ['el_nino', 'la_nina'];
@@ -151,6 +152,27 @@ function trend(tr: Trend, v: Variable): HTMLElement {
   return out;
 }
 
+function station(s: Station | null | undefined, fetched: boolean, nasa: [number, number][], v: Variable): HTMLElement {
+  const out = h('section', {}, h('h2', {}, t('station_title')));
+  if (!s) return out.append(h('p', {}, t(fetched ? 'station_none' : 'station_missing'))), out;
+  const d = v === 'rain' ? 0 : 1;
+  const [u, fine] = v === 'rain' ? [' mm', 0] : [' °C', 2];
+  const mine = new Map(nasa);
+  out.append(
+    h('p', { class: 'lede' }, t(`station_${s.match}_${v}`)),
+    h('p', {}, t('station_where', { name: s.name, km: num(s.km, 0) }), ' ',
+      t('station_detail', { r: num(s.r, 2), n: s.n, start: monthYear(s.start), end: monthYear(s.end) }), ' ',
+      t(`station_${s.bias >= 0 ? 'more' : 'less'}_${v}`, { v: num(Math.abs(s.bias), d) }), ' ',
+      s.trend && t('station_trend', { n: s.trend.station.n, a: signed(s.trend.station.slope, fine) + u, b: signed(s.trend.nasa.slope, fine) + u })),
+    ...(s.years.length > 1 ? [
+      lines(t('station_label'), t(`trend_${v}_axis`), [
+        { name: t('series_station'), points: s.years, colour: '--accent', width: 2.5 },
+        { name: t('series_nasa'), points: nasa, colour: '--ink' }], d),
+      dataTable(t('show_table'), [t('year'), t('series_station'), t('series_nasa')], s.years.map(([y, x]) => [y, num(x, fine), mine.has(y) ? num(mine.get(y)!, fine) : '–']))] : []),
+    h('p', { class: 'note' }, t('station_note')));
+  return out;
+}
+
 function patterns(list: Pattern[], v: Variable): HTMLElement {
   const out = h('section', {}, h('h2', {}, t('patterns_title')), h('p', {}, t('patterns_intro')));
   if (!list.length) return out.append(h('p', {}, t('patterns_missing'))), out;
@@ -180,20 +202,23 @@ export async function city(id: string): Promise<HTMLElement> {
   const found = h('div', { class: 'finding' });
   const disc = h('div');
   const tabs = (['rain', 'temp'] as const).map((v) => h('button', { type: 'button', 'aria-pressed': 'false', onClick: () => show(v) }, t(v)));
+  let now: Variable = 'rain';
   const show = (v: Variable) => {
+    now = v;
     tabs.forEach((b, i) => b.setAttribute('aria-pressed', String(['rain', 'temp'][i] === v)));
     const f = findings(place.name, v, file[v].seasons);
     found.replaceChildren(h('p', { class: 'big' }, f.head), ...(f.body ? [h('p', {}, f.body)] : []));
     disc.replaceChildren(glass(file[v].seasons, v, place.name));
-    body.replaceChildren(seasons(file, v), trend(file[v].trend, v), patterns(file[v].patterns, v));
+    body.replaceChildren(seasons(file, v), trend(file[v].trend, v), station(file[v].station, !!file.ghcn, file[v].trend.years, v), patterns(file[v].patterns, v));
   };
   // A desert city has no usable rainfall comparison, so open on temperature.
   show(file.rain.seasons.some((r) => 'r' in r.link) ? 'rain' : 'temp');
   const years = file.temp.trend.years;
   const up = file.power.cell_elevation_m;
   return h('div', {}, h('section', { class: 'place deep' },
-    h('div', { class: 'intro' }, h('h1', {}, place.name, ' ', h('span', { class: 'soft' }, place.country)),
-      h('div', { class: 'tabs', role: 'group', 'aria-label': t('variable_label') }, ...tabs), found, h('p', { class: 'soft small' }, t('gridded_short'))), disc),
+    h('div', { class: 'intro' }, h('h1', {}, place.name, ' ', h('span', { class: 'soft' }, country(place))),
+      h('div', { class: 'tabs', role: 'group', 'aria-label': t('variable_label') }, ...tabs), found, h('p', { class: 'soft small' }, t('gridded_short')),
+      shareButtons(id, () => picture(place.name, country(place), findings(place.name, now, file[now].seasons).head, file[now].seasons, now))), disc),
   body,
   h('section', {}, h('h2', {}, t('about_data')),
     h('p', {}, t('city_context', { start: years[0]?.[0] ?? '–', end: monthYear(file.power.data_through), city: place.name }), ' ', t('gridded_note'),

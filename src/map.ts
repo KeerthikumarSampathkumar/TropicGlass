@@ -5,6 +5,7 @@ import land from 'world-atlas/land-110m.json';
 import { colour, strength, type Scale } from './colour';
 import type { City } from './data';
 import { h } from './dom';
+import { country } from './format';
 import { t } from './i18n';
 
 export interface Dot { city: City; value: number | null; solid: boolean; text: string }
@@ -153,7 +154,7 @@ export function globe(onPick: (c: City) => void): { el: HTMLElement; show: (s: S
     canvas.style.cursor = d ? 'pointer' : 'grab';
     if (d) {
       const p = projection([d.city.lon, d.city.lat])!;
-      tip.replaceChildren(h('strong', {}, `${d.city.name}, ${d.city.country}`), h('span', {}, d.text));
+      tip.replaceChildren(h('strong', {}, `${d.city.name}, ${country(d.city)}`), h('span', {}, d.text));
       tip.style.left = `${Math.min(Math.max(p[0], 95), size - 95)}px`;
       tip.style.top = `${p[1] - radius(d) - 12}px`;
     }

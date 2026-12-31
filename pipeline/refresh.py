@@ -18,10 +18,14 @@ from . import http
 from .analyse import analyse_city, globe_entry, round_floats, volcanic_years
 from .config import DEFAULT_PATHS, Paths, load_cities, load_sources
 from .phases import classify
-from .sources import enso, era5, igcc, indices, power
+from .sources import enso, era5, ghcn, igcc, indices, power
 from .store import SCHEMA_VERSION, BadData, now, read, save_fetch, write
 
-ALL = ("roni", "oni", "dmi", "nao", "sam", "igcc", "power", "era5")
+ALL = ("roni", "oni", "dmi", "nao", "sam", "igcc", "power", "era5", "ghcn")
+# The first release of refresh.yml named every source it knew. Treat that list as "all",
+# so sources added since are fetched without editing the workflow.
+FIRST_RELEASE = {"roni", "oni", "dmi", "nao", "sam", "igcc", "power", "era5"}
+PER_CITY = ("power", "era5", "ghcn")
 FAILURES = (requests.RequestException, BadData, ValueError, KeyError)
 
 
@@ -102,6 +106,22 @@ def fetch_era5(src, cities, paths, report, limit: int, pause=20.0) -> None:
         print(f"ERA5: {len(todo) - limit} cities still to fetch. Run again tomorrow.")
 
 
+def fetch_ghcn(src, cities, paths, report) -> None:
+    failed = []
+    try:
+        for city, stations in ghcn.fetch(src, cities):
+            months = [m for s in stations.values() if s for m in s["data"]]
+            try:
+                save_fetch(paths.raw / "ghcn" / f"{city['id']}.json", source="ghcn", url=src["url"],
+                           data_through=max(months, default="1981-01"), data=stations, lat=city["lat"], lon=city["lon"])
+            except BadData as e:
+                failed.append(f"{city['name']} ({e})")
+    except FAILURES + (OSError,) as e:
+        report.note("ghcn", e)
+        return
+    report.note("ghcn", f"kept older data for {', '.join(failed)}" if failed else None)
+
+
 def build(cities: list[dict], paths: Paths, sources: dict, report: Report, demo: bool = False) -> None:
     """Rebuild public/data from data/raw. Needs no network."""
     pub, flag = paths.public, ({"demo": True} if demo else {})
@@ -126,16 +146,17 @@ def build(cities: list[dict], paths: Paths, sources: dict, report: Report, demo:
                                         volcanic_years=volcano, **{k: v for k, v in d.items() if k != "volcanic_forcing"}))
 
     index_data = {k: raw[k]["data"] for k in ("dmi", "nao", "sam") if raw[k]}
-    listing, globe, counts = [], [], {"power": 0, "era5": 0}
+    listing, globe, counts = [], [], {"power": 0, "era5": 0, "ghcn": 0}
     keep = {f"{c['id']}.json" for c in cities}
     for old in (pub / "cities").glob("*.json"):
         if old.name not in keep:
             old.unlink()
     for city in cities:
-        p, e = (read(paths.raw / k / f"{city['id']}.json") for k in ("power", "era5"))
+        p, e, g = (read(paths.raw / k / f"{city['id']}.json") for k in PER_CITY)
         place = (city["lat"], city["lon"])
         p = p if p and (p["lat"], p["lon"]) == place else None
         e = e if e and (e["lat"], e["lon"]) == place else None
+        g = g if g and (g["lat"], g["lon"]) == place else None
         ready = bool(p and rows and raw["igcc"])
         listing.append(dict(city, ready=ready))
         if not ready:
@@ -143,10 +164,11 @@ def build(cities: list[dict], paths: Paths, sources: dict, report: Report, demo:
             continue
         counts["power"] += 1
         counts["era5"] += bool(e)
-        result = analyse_city(city, p["data"], e and e["data"], rows, index_data, volcano)
+        counts["ghcn"] += bool(g)
+        result = analyse_city(city, p["data"], e and e["data"], rows, index_data, volcano, g and g["data"])
         globe.append(globe_entry(city, p["data"], result))
         write(pub / "cities" / f"{city['id']}.json", round_floats(dict(
-            schema_version=SCHEMA_VERSION, **flag, power=dict(meta(p), **p.get("details", {})), era5=meta(e),
+            schema_version=SCHEMA_VERSION, **flag, power=dict(meta(p), **p.get("details", {})), era5=meta(e), ghcn=meta(g),
             volcanic_years=volcano, **result)))
     if globe:
         write(pub / "globe.json", round_floats(dict(schema_version=SCHEMA_VERSION, **flag, start=power.START, cities=globe)))
@@ -159,16 +181,16 @@ def build(cities: list[dict], paths: Paths, sources: dict, report: Report, demo:
         entry = dict(name=sources[key]["name"], terms=sources[key]["terms"], terms_url=sources[key]["terms_url"],
                      source_url=sources[key]["url"], **{k: v for k, v in report.sources.get(key, {}).items()
                                                       if k in ("last_checked", "ok", "error")})
-        if key in ("power", "era5"):
+        if key in PER_CITY:
             files = [f for c in cities if (f := read(paths.raw / key / f"{c['id']}.json"))]
             entry |= dict(cities=len(files), cities_total=len(cities))
             if files:
-                entry |= dict(fetched_at=min(f["fetched_at"] for f in files), data_through=min(f["data_through"] for f in files))
+                entry |= dict(fetched_at=min(f["fetched_at"] for f in files), data_through=(max if key == "ghcn" else min)(f["data_through"] for f in files))
         elif raw[key]:
             entry |= dict(fetched_at=raw[key]["fetched_at"], data_through=raw[key]["data_through"])
         status[key] = entry
     write(pub / "status.json", dict(schema_version=SCHEMA_VERSION, **flag, sources=status))
-    print(f"Built {counts['power']} of {len(cities)} cities, {counts['era5']} cross-checked with ERA5")
+    print(f"Built {counts['power']} of {len(cities)} cities, {counts['era5']} cross-checked with ERA5, {counts['ghcn']} with a station search")
 
 
 def main(argv=None) -> None:
@@ -178,6 +200,8 @@ def main(argv=None) -> None:
     ap.add_argument("--era5-limit", type=int, default=20)
     args = ap.parse_args(argv)
     wanted = [] if args.offline else args.only.split(",")
+    if FIRST_RELEASE <= set(wanted):
+        wanted = list(ALL)
     if unknown := set(wanted) - set(ALL):
         ap.error(f"unknown source: {', '.join(unknown)}")
     paths, sources, cities = DEFAULT_PATHS, load_sources(), load_cities()
@@ -185,6 +209,8 @@ def main(argv=None) -> None:
     for key in wanted:
         if key == "power":
             fetch_power(sources[key], cities, paths, report)
+        elif key == "ghcn":
+            fetch_ghcn(sources[key], cities, paths, report)
         elif key == "era5":
             fetch_era5(sources[key], cities, paths, report, args.era5_limit)
         else:

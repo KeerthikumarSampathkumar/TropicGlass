@@ -22,7 +22,7 @@ None of these is a new discovery. Scientists work on all of them. They are gathe
 6. **Cleaner air.** Less sulphur pollution means less cooling. Regional effects need published attribution, which we would cite, not calculate.
 7. **Irrigation and dams.** Both change local temperature and humidity.
 8. **Extremes.** Seasonal averages hide them: the same total can fall gently or in three floods.
-9. **Real stations.** Compare NASA and ERA5 with [NOAA's GHCN monthly station records](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-monthly) near each city.
+9. **Stations as judges.** The site shows how well NASA follows a nearby station. The next step is to run the El Niño test on the station records themselves.
 
 ## Sources looked at and left out
 

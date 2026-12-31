@@ -52,11 +52,13 @@ p { max-width: 42rem; }
 .big { font-size: clamp(1.45rem, 5vw, 2rem); line-height: 1.2; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; }
 .note { border-left: 3px solid var(--mute); padding-left: 0.8rem; color: var(--ink-2); }
 .plain { margin: 0; padding-left: 1.1rem; max-width: 42rem; }
-.skip { position: absolute; left: -999px; }
-.skip:focus { left: 1rem; top: 1rem; background: var(--paper); padding: 0.5rem; z-index: 2; }
+.skip { position: absolute; inset-inline-start: 1rem; top: 0; transform: translateY(-200%); }
+.skip:focus { transform: none; top: 1rem; background: var(--paper); padding: 0.5rem; z-index: 2; }
 .demo { background: var(--accent); color: var(--paper); font-weight: 700; padding: 0.6rem 1.1rem; text-align: center; position: sticky; top: 0; z-index: 1; }
 
-.top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1.5rem; padding-block: 1rem; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.5rem; padding-block: 0.8rem; }
+.brand { margin-inline-end: auto; }
+.lang > select { padding: 0.35rem 0.5rem; min-height: 2.5rem; border-color: #3b6c68; color: #eef6f4; }
 .brand { font-weight: 700; text-decoration: none; }
 nav { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
 nav a { padding-block: 0.15rem; }
@@ -185,3 +187,24 @@ summary { cursor: pointer; width: fit-content; color: var(--ink-2); font-size: 0
 }
 
 .deep + .now { margin-top: 0; }
+
+/* Scales, globes and discs read left to right in every language. */
+.lane, .ends, .legend, .ramp, canvas { direction: ltr; }
+.lang > select { color-scheme: dark; }
+dialog { line-height: 1.5; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); padding: 1.5rem; width: min(30rem, calc(100vw - 2rem)); }
+dialog[open] { display: grid; gap: 1rem; }
+dialog::backdrop { background: rgb(6 25 28 / .7); }
+dialog select { color: var(--ink); background: var(--paper); border-color: var(--ink); width: 100%; }
+dialog button, .share button, .machine button { font: 600 1rem/1.2 var(--font); min-height: 2.75rem; padding: 0.4rem 1rem; color: var(--ink); background: none; border: 1.5px solid currentcolor; cursor: pointer; }
+dialog .solid { background: var(--ink); color: var(--paper); }
+button:disabled { opacity: 0.6; cursor: progress; }
+.share { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.share button { border-color: #3b6c68; }
+.share button:hover { background: var(--ink); color: var(--paper); }
+.machine { max-width: none; padding: 0.7rem 1.1rem; background: var(--wash-mute); display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; }
+[dir='rtl'] .note { border-left: 0; border-right: 3px solid var(--mute); padding: 0 0.8rem 0 0; }
+[dir='rtl'] .row { text-align: right; }
+:lang(ta), :lang(hi) { line-height: 1.7; }
+:lang(ta) h1, :lang(hi) h1 { line-height: 1.25; letter-spacing: 0; }
+:lang(ta) h1 { font-size: clamp(1.7rem, 6vw, 2.4rem); }
+:lang(ta) h2, :lang(hi) h2, :lang(ta) .big, :lang(hi) .big { line-height: 1.4; letter-spacing: 0; }
