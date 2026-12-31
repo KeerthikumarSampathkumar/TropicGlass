@@ -1,0 +1,195 @@
+"""Fetch everything, then rebuild the site's data.
+
+    python -m pipeline.refresh                    fetch and rebuild
+    python -m pipeline.refresh --offline          rebuild from saved data only
+    python -m pipeline.refresh --only igcc,roni   fetch some sources
+
+A failed fetch never overwrites a good file. The failure and the age of the
+data are recorded in public/data/status.json, which the site shows.
+"""
+from __future__ import annotations
+
+import argparse
+import time
+
+import requests
+
+from . import http
+from .analyse import analyse_city, round_floats, volcanic_years
+from .config import DEFAULT_PATHS, Paths, load_cities, load_sources
+from .phases import classify
+from .sources import enso, era5, igcc, indices, power
+from .store import SCHEMA_VERSION, BadData, now, read, save_fetch, write
+
+ALL = ("roni", "oni", "dmi", "nao", "sam", "igcc", "power", "era5")
+FAILURES = (requests.RequestException, BadData, ValueError, KeyError)
+
+
+class Report:
+    def __init__(self, previous: dict | None):
+        self.sources = dict((previous or {}).get("sources", {}))
+
+    def note(self, key: str, error: Exception | str | None = None) -> None:
+        entry = dict(self.sources.get(key, {}), last_checked=now())
+        entry["ok"] = error is None
+        if error is None:
+            entry.pop("error", None)
+        else:
+            entry["error"] = f"{type(error).__name__}: {error}"[:300] if isinstance(error, Exception) else error
+            print(f"::warning title=Data source {key}::{entry['error']}; keeping the last good file")
+        self.sources[key] = entry
+
+
+def fetch_single(key: str, src: dict, paths: Paths) -> None:
+    url = src["url"]
+    if key == "igcc":
+        data, through = igcc.fetch(url)
+    else:
+        text = http.get(url).text
+        if key in ("roni", "oni"):
+            data = enso.parse(text)
+            through = enso.through(data)
+        else:
+            data = indices.parse_dmi(text) if key == "dmi" else indices.parse_year_table(text)
+            through = max(data)
+    save_fetch(paths.raw / f"{key}.json", source=key, url=url, data_through=through, data=data)
+
+
+def fetch_power(src, cities, paths, report, pause=1.0) -> None:
+    failed = []
+    for i, city in enumerate(cities):
+        path = paths.raw / "power" / f"{city['id']}.json"
+        try:
+            old = read(path)
+            data, through, details = power.fetch(src["url"], city)
+            if old and (old["lat"], old["lon"]) != (city["lat"], city["lon"]):
+                path.unlink()  # the city moved, so the old series is for another place
+            save_fetch(path, source="power", url=src["url"], data_through=through, data=data,
+                       lat=city["lat"], lon=city["lon"], details=details)
+        except FAILURES as e:
+            failed.append(f"{city['name']} ({type(e).__name__})")
+            if len(failed) == i + 1 >= 3:
+                report.note("power", f"stopped after 3 failures in a row: {e}")
+                return
+        time.sleep(pause)
+    report.note("power", f"failed for {', '.join(failed)}" if failed else None)
+
+
+def fetch_era5(src, cities, paths, report, limit: int, pause=20.0) -> None:
+    """Long requests count many times against Open-Meteo's free limits, so take a
+    few cities per run, and skip those already complete."""
+    todo = []
+    for city in cities:
+        p, e = (read(paths.raw / k / f"{city['id']}.json") for k in ("power", "era5"))
+        same_place = e and (e["lat"], e["lon"]) == (city["lat"], city["lon"])
+        if p and not (same_place and e["data_through"] >= p["data_through"]):
+            todo.append((city, int(p["data_through"][:4])))
+    for city, end in todo[:limit]:
+        path = paths.raw / "era5" / f"{city['id']}.json"
+        try:
+            data, through = era5.fetch(src["url"], city, end)
+            old = read(path)
+            if old and (old["lat"], old["lon"]) != (city["lat"], city["lon"]):
+                path.unlink()
+            save_fetch(path, source="era5", url=src["url"], data_through=through, data=data,
+                       lat=city["lat"], lon=city["lon"])
+        except FAILURES as e:
+            report.note("era5", e)  # most likely the rate limit: stop and carry on next run
+            return
+        time.sleep(pause)
+    report.note("era5")
+    if len(todo) > limit:
+        print(f"ERA5: {len(todo) - limit} cities still to fetch. Run again tomorrow.")
+
+
+def build(cities: list[dict], paths: Paths, sources: dict, report: Report, demo: bool = False) -> None:
+    """Rebuild public/data from data/raw. Needs no network."""
+    pub, flag = paths.public, ({"demo": True} if demo else {})
+    raw = {k: read(paths.raw / f"{k}.json") for k in ("roni", "oni", "dmi", "nao", "sam", "igcc")}
+
+    def meta(f: dict | None) -> dict | None:
+        return f and {k: f[k] for k in ("url", "fetched_at", "data_through")}
+
+    rows = []
+    if raw["roni"]:
+        roni = raw["roni"]["data"]
+        oni = {(r["season"], r["year"]): r["value"] for r in (raw["oni"] or {"data": []})["data"]}
+        rows = [dict(season=r["season"], year=r["year"], roni=r["value"], oni=oni.get((r["season"], r["year"])), phase=p)
+                for r, p in zip(roni, classify([r["value"] for r in roni]))]
+        write(pub / "enso.json", dict(schema_version=SCHEMA_VERSION, **flag, roni=meta(raw["roni"]),
+                                      oni=meta(raw["oni"]), provisional=2, seasons=rows))
+    volcano = []
+    if raw["igcc"]:
+        d = raw["igcc"]["data"]
+        volcano = volcanic_years([r for r in d["volcanic_forcing"] if r[0] >= power.START])
+        write(pub / "global.json", dict(schema_version=SCHEMA_VERSION, **flag, igcc=meta(raw["igcc"]),
+                                        volcanic_years=volcano, **{k: v for k, v in d.items() if k != "volcanic_forcing"}))
+
+    index_data = {k: raw[k]["data"] for k in ("dmi", "nao", "sam") if raw[k]}
+    listing, counts = [], {"power": 0, "era5": 0}
+    keep = {f"{c['id']}.json" for c in cities}
+    for old in (pub / "cities").glob("*.json"):
+        if old.name not in keep:
+            old.unlink()
+    for city in cities:
+        p, e = (read(paths.raw / k / f"{city['id']}.json") for k in ("power", "era5"))
+        place = (city["lat"], city["lon"])
+        p = p if p and (p["lat"], p["lon"]) == place else None
+        e = e if e and (e["lat"], e["lon"]) == place else None
+        ready = bool(p and rows and raw["igcc"])
+        listing.append(dict(city, ready=ready))
+        if not ready:
+            (pub / "cities" / f"{city['id']}.json").unlink(missing_ok=True)
+            continue
+        counts["power"] += 1
+        counts["era5"] += bool(e)
+        result = analyse_city(city, p["data"], e and e["data"], rows, index_data, volcano)
+        write(pub / "cities" / f"{city['id']}.json", round_floats(dict(
+            schema_version=SCHEMA_VERSION, **flag, power=dict(meta(p), **p.get("details", {})), era5=meta(e),
+            volcanic_years=volcano, **result)))
+    write(pub / "cities.json", dict(schema_version=SCHEMA_VERSION, **flag, cities=listing))
+
+    status = {}
+    for key in ALL:
+        entry = dict(name=sources[key]["name"], terms=sources[key]["terms"], terms_url=sources[key]["terms_url"],
+                     source_url=sources[key]["url"], **{k: v for k, v in report.sources.get(key, {}).items()
+                                                      if k in ("last_checked", "ok", "error")})
+        if key in ("power", "era5"):
+            files = [f for c in cities if (f := read(paths.raw / key / f"{c['id']}.json"))]
+            entry |= dict(cities=len(files), cities_total=len(cities))
+            if files:
+                entry |= dict(fetched_at=min(f["fetched_at"] for f in files), data_through=min(f["data_through"] for f in files))
+        elif raw[key]:
+            entry |= dict(fetched_at=raw[key]["fetched_at"], data_through=raw[key]["data_through"])
+        status[key] = entry
+    write(pub / "status.json", dict(schema_version=SCHEMA_VERSION, **flag, sources=status))
+    print(f"Built {counts['power']} of {len(cities)} cities, {counts['era5']} cross-checked with ERA5")
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--offline", action="store_true")
+    ap.add_argument("--only", default=",".join(ALL))
+    ap.add_argument("--era5-limit", type=int, default=20)
+    args = ap.parse_args(argv)
+    wanted = [] if args.offline else args.only.split(",")
+    if unknown := set(wanted) - set(ALL):
+        ap.error(f"unknown source: {', '.join(unknown)}")
+    paths, sources, cities = DEFAULT_PATHS, load_sources(), load_cities()
+    report = Report(read(paths.public / "status.json"))
+    for key in wanted:
+        if key == "power":
+            fetch_power(sources[key], cities, paths, report)
+        elif key == "era5":
+            fetch_era5(sources[key], cities, paths, report, args.era5_limit)
+        else:
+            try:
+                fetch_single(key, sources[key], paths)
+                report.note(key)
+            except FAILURES as e:
+                report.note(key, e)
+    build(cities, paths, sources, report)
+
+
+if __name__ == "__main__":
+    main()

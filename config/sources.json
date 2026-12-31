@@ -1,0 +1,50 @@
+{
+  "roni": {
+    "url": "https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt",
+    "name": "NOAA CPC Relative Oceanic Niño Index (RONI)",
+    "terms": "US public domain",
+    "terms_url": "https://www.weather.gov/disclaimer"
+  },
+  "oni": {
+    "url": "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt",
+    "name": "NOAA CPC Oceanic Niño Index (ONI)",
+    "terms": "US public domain",
+    "terms_url": "https://www.weather.gov/disclaimer"
+  },
+  "dmi": {
+    "url": "https://www.cpc.ncep.noaa.gov/products/international/ocean_monitoring/indian/IODMI/mnth.ersstv6.clim19912020.dmi_current.txt",
+    "name": "NOAA CPC Dipole Mode Index (Indian Ocean Dipole)",
+    "terms": "US public domain",
+    "terms_url": "https://www.weather.gov/disclaimer"
+  },
+  "nao": {
+    "url": "https://www.cpc.ncep.noaa.gov/products/precip/CWlink/pna/norm.nao.monthly.b5001.current.ascii.table",
+    "name": "NOAA CPC North Atlantic Oscillation index",
+    "terms": "US public domain",
+    "terms_url": "https://www.weather.gov/disclaimer"
+  },
+  "sam": {
+    "url": "https://www.cpc.ncep.noaa.gov/products/precip/CWlink/daily_ao_index/aao/monthly.aao.index.b79.current.ascii.table",
+    "name": "NOAA CPC Antarctic Oscillation index (Southern Annular Mode)",
+    "terms": "US public domain",
+    "terms_url": "https://www.weather.gov/disclaimer"
+  },
+  "power": {
+    "url": "https://power.larc.nasa.gov/api/temporal/monthly/point",
+    "name": "NASA POWER monthly temperature and rainfall (MERRA-2)",
+    "terms": "CC BY 4.0",
+    "terms_url": "https://power.larc.nasa.gov/docs/referencing/"
+  },
+  "era5": {
+    "url": "https://archive-api.open-meteo.com/v1/archive",
+    "name": "ERA5 reanalysis (Copernicus/ECMWF) through Open-Meteo",
+    "terms": "CC BY 4.0; free API for non-commercial use",
+    "terms_url": "https://open-meteo.com/en/terms"
+  },
+  "igcc": {
+    "url": "https://raw.githubusercontent.com/ClimateIndicator/data/d9726573dccd9381652432b58b38f670af493c1c/data/base/",
+    "name": "Indicators of Global Climate Change 2025 (Forster et al., 2026)",
+    "terms": "CC BY 4.0",
+    "terms_url": "https://github.com/ClimateIndicator/data/blob/main/LICENSE"
+  }
+}
