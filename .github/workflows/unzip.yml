@@ -1,0 +1,38 @@
+name: Unzip project
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Unzip and commit
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ "${#zips[@]}" -ne 1 ]; then
+            echo "::error::Expected one .zip file at the top of the repository, found ${#zips[@]}."
+            exit 1
+          fi
+          out="$(mktemp -d)"
+          unzip -q "${zips[0]}" -d "$out"
+          package="$(find "$out" -maxdepth 2 -name package.json | head -n 1)"
+          if [ -z "$package" ]; then
+            echo "::error::This zip does not contain the dashboard project."
+            exit 1
+          fi
+          project="$(dirname "$package")"
+          # GitHub does not let this workflow add other workflows, so leave them out.
+          rm -rf "$project/.git" "$project/.github/workflows"
+          cp -a "$project/." .
+          git rm -q --cached -- "${zips[0]}"
+          rm -- "${zips[0]}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Add project files from zip"
+          git push
+          echo "Done. Now upload test.yml, deploy.yml and refresh.yml to .github/workflows." >> "$GITHUB_STEP_SUMMARY"
