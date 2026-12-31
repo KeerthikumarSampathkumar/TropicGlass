@@ -231,12 +231,16 @@
   "station_more_temp": "En moyenne, la NASA est plus chaude de {v} °C que la station.",
   "station_less_temp": "En moyenne, la NASA est plus fraîche de {v} °C que la station.",
   "station_trend": "Sur les {n} années complètes de la station, sa tendance est de {a} par décennie. Celle de la NASA pour les mêmes années est de {b}.",
-  "station_note": "La station ne change pas les verdicts ci-dessus. Elle montre à quel point s'y fier. Les stations ont des lacunes et se déplacent, et certaines alimentent aussi le modèle de la NASA.",
+  "station_note": "Une station peut rendre le verdict sur une tendance plus prudent, mais jamais le renforcer. Les stations ont des lacunes et se déplacent, et certaines alimentent aussi le modèle de la NASA.",
   "station_label": "Courbes comparant la NASA et la station météo, année par année",
   "series_station": "Station",
   "share_image": "Enregistrer l'image",
   "share_link": "Copier le lien",
   "share_copied": "Lien copié",
   "share_failed": "Cela n'a pas fonctionné. Copiez plutôt l'adresse depuis votre navigateur.",
-  "share_credit": "Données : NASA POWER et NOAA. Un lien ne prouve pas une cause."
+  "share_credit": "Données : NASA POWER et NOAA. Un lien ne prouve pas une cause.",
+  "station_more_mm": "En moyenne, la NASA indique {v} mm de pluie de plus par an que la station.",
+  "station_less_mm": "En moyenne, la NASA indique {v} mm de pluie de moins par an que la station.",
+  "station_removed": "Mois écartés car impossibles, le total de la station dépassant de loin la NASA et ERA5 : {n}.",
+  "trend_station_fails": "La station météo voisine ne confirme pas cette tendance. Voir la comparaison ci-dessous."
 }

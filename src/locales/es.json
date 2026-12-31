@@ -231,12 +231,16 @@
   "station_more_temp": "De media, la NASA da {v} °C más que la estación.",
   "station_less_temp": "De media, la NASA da {v} °C menos que la estación.",
   "station_trend": "En los {n} años completos de la estación, su tendencia es {a} por década. La de la NASA en los mismos años es {b}.",
-  "station_note": "La estación no cambia los veredictos de arriba. Muestra hasta qué punto fiarse de ellos. Las estaciones tienen huecos y se trasladan, y algunas también alimentan el modelo de la NASA.",
+  "station_note": "Una estación puede hacer más prudente el veredicto sobre una tendencia, pero nunca reforzarlo. Las estaciones tienen huecos y se trasladan, y algunas también alimentan el modelo de la NASA.",
   "station_label": "Gráfico de líneas que compara la NASA con la estación meteorológica año a año",
   "series_station": "Estación",
   "share_image": "Guardar como imagen",
   "share_link": "Copiar enlace",
   "share_copied": "Enlace copiado",
   "share_failed": "No ha funcionado. Copia la dirección desde el navegador.",
-  "share_credit": "Datos: NASA POWER y NOAA. Una relación no demuestra la causa."
+  "share_credit": "Datos: NASA POWER y NOAA. Una relación no demuestra la causa.",
+  "station_more_mm": "De media, la NASA muestra {v} mm más de lluvia al año que la estación.",
+  "station_less_mm": "De media, la NASA muestra {v} mm menos de lluvia al año que la estación.",
+  "station_removed": "Meses excluidos por imposibles, porque el total de la estación superaba con mucho tanto a la NASA como a ERA5: {n}.",
+  "trend_station_fails": "La estación meteorológica cercana no respalda esta tendencia. Mira la comparación de abajo."
 }

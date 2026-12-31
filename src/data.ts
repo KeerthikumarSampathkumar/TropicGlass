@@ -27,11 +27,11 @@ export interface SeasonRow {
 export interface Slope extends Range { slope: number; intercept: number; n: number; start: number; end: number }
 export type Trend = { years: [number, number][]; second_years?: [number, number][]; n: number } & (
   | { status: 'too_few' }
-  | ({ status: Verdict; since_1988?: Slope; second?: Slope; second_check: Comparison['second_check'] } & Slope));
+  | ({ status: Verdict; since_1988?: Slope; second?: Slope; second_check: Comparison['second_check']; station_check?: 'agrees' | 'does_not_confirm' } & Slope));
 export interface Pattern extends Range { season: string; index: string; r: number; n: number; p: number; q: number; status: 'signal' | 'no_signal' }
 export interface Station {
   name: string; km: number; elevation_m: number | null; r: number; n: number; start: string; end: string;
-  match: 'close' | 'partly' | 'poor'; bias: number; years: [number, number][]; trend?: { station: Slope; nasa: Slope };
+  match: 'close' | 'partly' | 'poor'; bias: number; bias_unit?: 'degrees' | 'percent' | 'mm'; removed?: number; years: [number, number][]; trend?: { station: Slope; nasa: Slope };
 }
 export interface CityFile {
   demo?: boolean; city: City; power: Meta & { cell_elevation_m: number | null }; era5: Meta | null; ghcn?: Meta | null; volcanic_years: number[];

@@ -15,7 +15,7 @@ import time
 import requests
 
 from . import http
-from .analyse import analyse_city, globe_entry, round_floats, volcanic_years
+from .analyse import analyse_city, globe_entry, round_floats, screen_station, volcanic_years
 from .config import DEFAULT_PATHS, Paths, load_cities, load_sources
 from .phases import classify
 from .sources import enso, era5, ghcn, igcc, indices, power
@@ -108,11 +108,21 @@ def fetch_era5(src, cities, paths, report, limit: int, pause=20.0) -> None:
 
 def fetch_ghcn(src, cities, paths, report) -> None:
     failed = []
+
+    def trusted(city, station) -> bool:
+        p, e = (read(paths.raw / k / f"{city['id']}.json") for k in ("power", "era5"))
+        return not (p and e) or screen_station(station, p["data"]["rain"], e["data"]["rain"]) is not None
+
+    ids = lambda pair: [s and s["id"] for s in (pair["rain"], pair["temp"])]
     try:
-        for city, stations in ghcn.fetch(src, cities):
+        for city, stations in ghcn.fetch(src, cities, trusted):
+            path = paths.raw / "ghcn" / f"{city['id']}.json"
+            old = read(path)
+            if old and ids(old["data"]) != ids(stations):
+                path.unlink()  # a different station may rightly end earlier
             months = [m for s in stations.values() if s for m in s["data"]]
             try:
-                save_fetch(paths.raw / "ghcn" / f"{city['id']}.json", source="ghcn", url=src["url"],
+                save_fetch(path, source="ghcn", url=src["url"],
                            data_through=max(months, default="1981-01"), data=stations, lat=city["lat"], lon=city["lon"])
             except BadData as e:
                 failed.append(f"{city['name']} ({e})")

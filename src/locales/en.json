@@ -178,7 +178,7 @@
   "m_checks_h": "Extra checks",
   "m_checks": "A result that passes is tested twice more. First, without 1983 and 1991–1993, when haze from El Chichón and Pinatubo cooled the planet while El Niño was also around. Second, against ERA5, a separate European record. If either check fails, we say the evidence is mixed.",
   "m_trend_h": "Trends",
-  "m_trend": "City trends use the Theil–Sen slope, which single odd years cannot easily distort. The 95% range is widened when one year resembles the next. Rainfall trends must also hold from 1988 on, because of a known jump in NASA's source data in 1987. The trend counts as confirmed only if ERA5's is clear, in the same direction, and between half and twice the size.",
+  "m_trend": "City trends use the Theil–Sen slope, which single odd years cannot easily distort. The 95% range is widened when one year resembles the next. Rainfall trends must also hold from 1988 on, because of a known jump in NASA's source data in 1987. The trend counts as confirmed only if ERA5's is clear, in the same direction, and between half and twice the size. If a nearby station with 30 full years disagrees, a clear trend becomes “mixed”: for rainfall, in direction or by more than a factor of two; for temperature, in direction only, because cities warm faster than the area around them.",
   "m_patterns_h": "Other climate patterns",
   "m_patterns": "We use rank correlations after removing El Niño and the trend, and correct for testing many at once.",
   "m_limits_h": "What this cannot tell you",
@@ -255,7 +255,7 @@
   "station_more_temp": "On average, NASA is {v} °C warmer than the station.",
   "station_less_temp": "On average, NASA is {v} °C cooler than the station.",
   "station_trend": "Over the station's {n} full years, its trend is {a} per decade. NASA's for the same years is {b}.",
-  "station_note": "The station does not change the verdicts above. It shows how far to trust them. Stations have gaps and move, and some also feed NASA's model.",
+  "station_note": "A station can make a trend verdict more careful, but never stronger. Stations have gaps and move, and some also feed NASA's model.",
   "station_label": "Line chart comparing NASA with the weather station, year by year",
   "series_station": "Station",
   "share_image": "Save as image",
@@ -264,6 +264,10 @@
   "share_failed": "That didn't work. Copy the address from your browser instead.",
   "share_credit": "Data: NASA POWER and NOAA. A link is not proof of cause.",
   "m_station_h": "Weather stations",
-  "m_station": "For each city we look for NOAA GHCN-Monthly stations within 40 km and take the nearest with at least 20 years of months since 1981. We compare departures from each month's own average, so the ordinary seasons don't make the match look better than it is. A correlation of 0.8 or more is close, 0.5 to 0.8 is partial, and below that is poor.",
-  "m_credit_ghcn": "Station records: NOAA National Centers for Environmental Information, Global Historical Climatology Network Monthly, version 4."
+  "m_station": "For each city we look for NOAA GHCN-Monthly stations within 40 km and take the nearest with at least 20 years of months since 1981. We compare departures from each month's own average, so the ordinary seasons don't make the match look better than it is. A correlation of 0.8 or more is close, 0.5 to 0.8 is partial, and below that is poor. Some records contain typing errors, so we leave out a rainfall month that is over five times both NASA and ERA5 and over 300 mm above both. A station with ten or more such months is not used.",
+  "m_credit_ghcn": "Station records: NOAA National Centers for Environmental Information, Global Historical Climatology Network Monthly, version 4.",
+  "station_more_mm": "On average, NASA shows {v} mm more rain a year than the station.",
+  "station_less_mm": "On average, NASA shows {v} mm less rain a year than the station.",
+  "station_removed": "Months left out as impossible, because the station's total was far above both NASA and ERA5: {n}.",
+  "trend_station_fails": "The nearby weather station does not back this trend up. See the comparison below."
 }

@@ -135,6 +135,7 @@ function trend(tr: Trend, v: Variable): HTMLElement {
       h('p', { class: 'lede' }, isClear ? t(`trend_${tr.slope > 0 ? 'up' : 'down'}_${v}` as Key, { v: num(Math.abs(tr.slope), d) }) : t(tr.status === 'mixed' ? 'trend_mixed' : 'trend_none')),
       h('p', {}, t('trend_range', { v: signed(tr.slope, d) + u, range: range(tr, d, u), n: tr.n, start: tr.start, end: tr.end }), ' ',
         t(tr.second && tr.status === 'no_signal' ? 'trend_second_plain' : `trend_second_${tr.second_check}`, { v: tr.second ? signed(tr.second.slope, d) + u : '' })));
+    if (tr.station_check === 'does_not_confirm' && tr.status === 'mixed') out.append(h('p', {}, t('trend_station_fails')));
     if (tr.since_1988) out.append(h('p', { class: 'note' }, t('trend_rain_warning', { v: signed(tr.since_1988.slope, d) + u, range: range(tr.since_1988, d, u) })));
     if (isClear) for (const y of [tr.start, tr.end]) line.push([y, tr.intercept + (tr.slope / 10) * y]);
   }
@@ -162,8 +163,9 @@ function station(s: Station | null | undefined, fetched: boolean, nasa: [number,
     h('p', { class: 'lede' }, t(`station_${s.match}_${v}`)),
     h('p', {}, t('station_where', { name: s.name, km: num(s.km, 0) }), ' ',
       t('station_detail', { r: num(s.r, 2), n: s.n, start: monthYear(s.start), end: monthYear(s.end) }), ' ',
-      t(`station_${s.bias >= 0 ? 'more' : 'less'}_${v}`, { v: num(Math.abs(s.bias), d) }), ' ',
-      s.trend && t('station_trend', { n: s.trend.station.n, a: signed(s.trend.station.slope, fine) + u, b: signed(s.trend.nasa.slope, fine) + u })),
+      t(`station_${s.bias >= 0 ? 'more' : 'less'}_${s.bias_unit === 'mm' ? 'mm' : v}`, { v: num(Math.abs(s.bias), d) }), ' ',
+      s.trend && t('station_trend', { n: s.trend.station.n, a: signed(s.trend.station.slope, fine) + u, b: signed(s.trend.nasa.slope, fine) + u }),
+      !!s.removed && ` ${t('station_removed', { n: s.removed })}`),
     ...(s.years.length > 1 ? [
       lines(t('station_label'), t(`trend_${v}_axis`), [
         { name: t('series_station'), points: s.years, colour: '--accent', width: 2.5 },

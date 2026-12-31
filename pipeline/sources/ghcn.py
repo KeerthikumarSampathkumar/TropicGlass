@@ -90,13 +90,16 @@ def read_temps(archive: bytes, cities: list[dict]) -> dict[str, list[dict]]:
     return {c: [dict(s, data=series[s["id"]]) for s in group] for c, group in found.items()}
 
 
-def choose(candidates) -> dict | None:
+def choose(candidates, trusted=lambda s: True) -> dict | None:
     """The nearest station with enough months. Accepts a lazy sequence, to save downloads."""
-    return next((s for s in candidates if len(s["data"]) >= MIN_MONTHS), None)
+    return next((s for s in candidates if len(s["data"]) >= MIN_MONTHS and trusted(s)), None)
 
 
-def fetch(src: dict, cities: list[dict], pause: float = 0.2):
-    """Yield (city, {'rain': station or None, 'temp': station or None})."""
+def fetch(src: dict, cities: list[dict], trusted=lambda city, s: True, pause: float = 0.2):
+    """Yield (city, {'rain': station or None, 'temp': station or None}).
+
+    `trusted` can refuse a rainfall station, so the next nearest is tried.
+    """
     temps = read_temps(http.get(src["temp_url"], timeout=300).content, cities)
     stations = parse_inventory(http.get(src["inventory_url"]).text, (41, 79))
 
@@ -106,4 +109,4 @@ def fetch(src: dict, cities: list[dict], pause: float = 0.2):
             time.sleep(pause)
 
     for city in cities:
-        yield city, dict(rain=choose(rain_candidates(city)), temp=choose(temps[city["id"]]))
+        yield city, dict(rain=choose(rain_candidates(city), lambda s, c=city: trusted(c, s)), temp=choose(temps[city["id"]]))

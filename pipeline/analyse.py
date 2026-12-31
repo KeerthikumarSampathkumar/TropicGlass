@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from . import stats
-from .seasons import SEASONS, annual, seasonal
+from .seasons import SEASONS, annual, days, seasonal
 
 MIN_GROUP = 8  # years needed in each group before we compare
 MIN_GROUP_NO_VOLCANO = 5
@@ -17,6 +17,8 @@ VOLCANIC_LIMIT = -0.5  # W/m2, annual mean
 RAIN_JUMP_YEAR = 1988  # first full year after the 1987 satellite change in MERRA-2
 BASELINE = (1991, 2020)
 MIN_BASELINE_YEARS = 25
+MAX_IMPOSSIBLE = 10  # months
+DRY_YEAR_MM = 100
 OTHER_INDICES = ("dmi", "nao", "sam")
 
 
@@ -137,7 +139,7 @@ def _verdict(found: bool, weakened: bool, second: str) -> str:
     return "signal" if second == "agrees" else "signal_unchecked"
 
 
-def city_trend(series, variable, second=None) -> dict:
+def city_trend(series, variable, second=None, station=None) -> dict:
     values = annual(series, variable)
     out = dict(years=[[y, round(v, 2)] for y, v in values.items()])
     if second:
@@ -158,12 +160,45 @@ def city_trend(series, variable, second=None) -> dict:
         similar = s["slope"] * t["slope"] > 0 and 0.5 <= s["slope"] / t["slope"] <= 2
         check = "agrees" if similar and _excludes_zero(s) else "does_not_confirm"
     t["second_check"] = check
+    if station and "trend" in station:
+        # A station can only make us more careful. City heat makes station warming
+        # larger than an area average, so for temperature only the direction counts.
+        a, b = station["trend"]["station"]["slope"], station["trend"]["nasa"]["slope"]
+        agrees = a * b > 0 and (variable == "temp" or 0.5 <= b / a <= 2)
+        t["station_check"] = "agrees" if agrees else "does_not_confirm"
+        weakened = weakened or not agrees
     t["status"] = _verdict(_excludes_zero(t), weakened, check)
     return out | t
 
 
+def impossible_months(rain, power, era5) -> list[str]:
+    """Station totals that must be typing errors, such as a lost decimal point.
+
+    Over five times both NASA and ERA5, and over 300 mm above both. A real flood
+    can beat one model by that much, but hardly two. Needs both to judge.
+    """
+    out = []
+    for m, v in rain.items():
+        if m in power and m in era5:
+            top = max(power[m], era5[m])
+            if v > 5 * top and (v - top) * days(m) > 300:
+                out.append(m)
+    return out
+
+
+def screen_station(station: dict | None, power, era5) -> dict | None:
+    """Drop impossible months. Drop the whole station if it has many: smaller errors
+    of the same kind are then likely, and we could not see them."""
+    if not station or not era5:
+        return station
+    bad = impossible_months(station["data"], power, era5)
+    if len(bad) >= MAX_IMPOSSIBLE:
+        return None
+    return dict(station, removed=len(bad), data={m: v for m, v in station["data"].items() if m not in bad})
+
+
 def compare_station(station: dict | None, series, variable) -> dict | None:
-    """How well do NASA's months follow a real station's? Shown to readers, not used in verdicts."""
+    """How well do NASA's months follow a real station's?"""
     if not station:
         return None
     ours = {m: v for m, v in station["data"].items() if m in series}
@@ -177,18 +212,24 @@ def compare_station(station: dict | None, series, variable) -> dict | None:
         b += [series[m] - mb for m in ms]
     r = stats.correlation(a, b)
     sa, sb = sum(ours.values()) / len(ours), sum(series[m] for m in ours) / len(ours)
-    if variable == "rain" and sa <= 0:
-        return None
     years = annual(station["data"], variable)
     out = dict({k: station[k] for k in ("id", "name", "km", "elevation_m")}, r=r, n=len(ours), start=min(ours), end=max(ours),
                match="close" if r >= 0.8 else "partly" if r >= 0.5 else "poor",
-               bias=sb - sa if variable == "temp" else 100 * (sb / sa - 1),
+               removed=station.get("removed", 0), **_bias(sa, sb, variable),
                years=[[y, round(v, 2)] for y, v in years.items()])
     if len(years) >= MIN_TREND_YEARS:
         nasa = annual(series, variable)
         same = {y: nasa[y] for y in years if y in nasa}
         out["trend"] = dict(station=stats.trend(years), nasa=stats.trend(same))
     return out
+
+
+def _bias(station: float, nasa: float, variable: str) -> dict:
+    if variable == "temp":
+        return dict(bias=nasa - station, bias_unit="degrees")
+    if station * 365.25 < DRY_YEAR_MM:  # percentages of almost nothing mislead
+        return dict(bias=(nasa - station) * 365.25, bias_unit="mm")
+    return dict(bias=100 * (nasa / station - 1), bias_unit="percent")
 
 
 def other_patterns(series, variable, roni, indices) -> list[dict]:
@@ -236,11 +277,15 @@ def analyse_city(city, power, era5, enso_rows, indices, volcano_years, stations=
     result = dict(city=city)
     for v in ("temp", "rain"):
         second = era5[v] if era5 else None
+        near = stations[v] if stations else None
+        if v == "rain":
+            near = screen_station(near, power[v], second)
+        station = compare_station(near, power[v], v)
         result[v] = dict(
-            trend=city_trend(power[v], v, second),
+            trend=city_trend(power[v], v, second, station),
             seasons=compare_seasons(power[v], v, phases, volcano_years, second, roni),
             patterns=other_patterns(power[v], v, roni, indices),
-            station=compare_station(stations[v], power[v], v) if stations else None,
+            station=station,
         )
     return result
 

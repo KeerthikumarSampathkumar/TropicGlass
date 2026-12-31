@@ -45,7 +45,11 @@ For each city we search NOAA's GHCN-Monthly version 4 within 40 km and take the 
 
 NASA and the station are compared on departures from each calendar month's own average, so the ordinary seasons do not inflate the match. A correlation of 0.8 or more is called close, 0.5 to 0.8 partial, and less than that poor. These cut-offs are our own rule of thumb.
 
-The station never changes a verdict. It is also not fully independent, because NASA's rainfall is adjusted with rain gauges in many regions.
+**Errors in station records.** The first download showed impossible totals, such as 2,250 mm in Nairobi in April 2023, that look like lost decimal points. A rainfall month is left out when it is over five times both NASA and ERA5 and over 300 mm above both. A station with ten or more such months is skipped for the next nearest. This leans slightly towards the models, so the site shows how many months were left out.
+
+**Effect on trends.** A station with 30 full years can turn a clear trend into "mixed", never the reverse. For rainfall it must agree in direction and within a factor of two over the same years. For temperature only the direction counts, because city stations often warm faster than the wider area. This rule was added after the first download, where Chennai's station showed almost none of NASA's rise in rainfall. It does not affect the El Niño tests.
+
+The station is not fully independent, because NASA's rainfall is adjusted with rain gauges in many regions.
 
 ## Other patterns
 

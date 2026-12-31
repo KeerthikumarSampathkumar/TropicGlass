@@ -6,6 +6,7 @@ import { translateInBrowser } from './i18n';
 import en from './locales/en.json';
 import { wrap } from './share';
 import { findings, verdict } from './views/city';
+import { withGaps } from './charts';
 import { departures } from './glass';
 import { headline, scene, search } from './views/home';
 import { state } from './views/methods';
@@ -109,6 +110,10 @@ test('browser translation keeps the English where a gap is lost', async () => {
   vi.stubGlobal('Translator', { availability: async () => 'unavailable' });
   expect(await translateInBrowser('de', () => undefined)).toBe(false);
   vi.unstubAllGlobals();
+});
+
+test('missing years break the line', () => {
+  expect(withGaps([[2000, 1], [2001, 2], [2004, 3]])).toEqual([{ x: 2000, y: 1 }, { x: 2001, y: 2 }, { x: 2002, y: null }, { x: 2004, y: 3 }]);
 });
 
 test('picture text wraps without losing words', () => {

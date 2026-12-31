@@ -66,6 +66,14 @@ export function ribbon(label: string, yTitle: string, bars: Bar[]): HTMLElement 
 
 export interface Line { name: string; points: [number, number][]; colour: string; width?: number; dash?: number[] }
 
+/** Break the line where years are missing, so a gap never looks like data. Exported for tests. */
+export function withGaps(points: [number, number][]): { x: number; y: number | null }[] {
+  return points.flatMap(([x, y], i) => {
+    const before = points[i - 1];
+    return before && x - before[0] > 1 ? [{ x: before[0] + 1, y: null }, { x, y }] : [{ x, y }];
+  });
+}
+
 export function lines(label: string, yTitle: string, series: Line[], digits: number): HTMLElement {
   const xs = series.flatMap((s) => s.points.map((p) => p[0]));
   const nf = new Intl.NumberFormat(lang, { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -73,8 +81,9 @@ export function lines(label: string, yTitle: string, series: Line[], digits: num
     type: 'line',
     data: {
       datasets: series.map((s) => ({
-        label: s.name, data: s.points.map(([x, y]) => ({ x, y })), borderColor: css(s.colour), backgroundColor: css(s.colour),
-        borderWidth: s.width ?? 2, borderDash: s.dash ?? [], pointRadius: 0, pointHoverRadius: 5, pointStyle: 'line',
+        label: s.name, data: s.dash ? s.points.map(([x, y]) => ({ x, y })) : withGaps(s.points), borderColor: css(s.colour), backgroundColor: css(s.colour),
+        // A year with gaps on both sides has no line, so mark every year of a broken series.
+        borderWidth: s.width ?? 2, borderDash: s.dash ?? [], pointRadius: !s.dash && withGaps(s.points).length > s.points.length ? 2.5 : 0, pointHoverRadius: 5, pointStyle: 'circle',
       })),
     },
     options: options(yTitle, Math.min(...xs), Math.max(...xs), series.length > 1,

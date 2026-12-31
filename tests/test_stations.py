@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from pipeline import refresh
-from pipeline.analyse import compare_station
+from pipeline.analyse import city_trend, compare_station, impossible_months, screen_station
 from pipeline.config import Paths, load_sources
 from pipeline.sources import ghcn
 from pipeline.store import BadData, read
@@ -117,3 +117,41 @@ def test_the_first_workflow_file_also_fetches_new_sources(monkeypatch, tmp_path)
         monkeypatch.setattr(refresh, f"fetch_{k}", lambda *a, k=k, **kw: called.append(k))
     refresh.main(["--only", "roni,oni,dmi,nao,sam,igcc,power,era5"])
     assert "ghcn" in called
+
+
+MONTHS = [f"{y}-{m:02d}" for y in range(1981, 2026) for m in range(1, 13)]
+
+
+def test_impossible_months_need_both_models_to_disagree():
+    low, high = {m: 2.0 for m in MONTHS}, {m: 12.0 for m in MONTHS}
+    rain = {m: 2.0 for m in MONTHS} | {"2000-04": 40.0}
+    assert impossible_months(rain, low, low) == ["2000-04"]
+    assert impossible_months(rain, low, high) == []  # one model saw a flood too
+    s = screen_station(dict(id="1", data=rain), low, low)
+    assert s["removed"] == 1 and "2000-04" not in s["data"]
+
+
+def test_a_station_with_many_impossible_months_is_not_used():
+    low = {m: 2.0 for m in MONTHS}
+    rain = low | {f"20{y}-04": 40.0 for y in range(10, 20)}
+    assert screen_station(dict(id="1", data=rain), low, low) is None
+    assert screen_station(dict(id="1", data=rain), low, None) is not None  # cannot judge yet
+    tried = [dict(id="bad", data=rain), dict(id="next", data=low)]
+    assert ghcn.choose(tried, lambda s: screen_station(s, low, low) is not None)["id"] == "next"
+
+
+def test_desert_stations_get_millimetres_not_percent():
+    dry = {m: 0.01 + 0.001 * i % 0.01 for i, m in enumerate(MONTHS)}
+    c = compare_station(dict(id="1", name="N", km=5, elevation_m=1, data=dry), {m: 0.1 for m in MONTHS}, "rain")
+    assert c["bias_unit"] == "mm" and 20 < c["bias"] < 40
+
+
+def test_a_station_can_only_weaken_a_trend():
+    rng = np.random.default_rng(3)
+    make = lambda slope: {m: 4 + slope * (int(m[:4]) - 1981) + rng.normal(0, 0.1) for m in MONTHS}
+    nasa = make(0.05)
+    st = lambda slope, v="rain": compare_station(dict(id="1", name="N", km=5, elevation_m=1, data=make(slope)), nasa, v)
+    assert city_trend(nasa, "rain", make(0.05), st(0.05))["status"] == "signal"
+    assert city_trend(nasa, "rain", make(0.05), st(0.005))["status"] == "mixed"
+    assert city_trend(nasa, "temp", make(0.05), st(0.15, "temp"))["status"] == "signal"  # city heat is expected
+    assert city_trend(make(0), "rain", make(0), st(0.05))["status"] == "no_signal"
