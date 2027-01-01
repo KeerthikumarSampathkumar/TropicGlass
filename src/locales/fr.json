@@ -331,5 +331,6 @@
   "ahead_models": "La plupart : {range}. {n} modèles.",
   "ahead_long_note": "Ces chiffres valent pour {region} dans son ensemble, pas pour ce lieu précis. Montagnes, côtes et villes peuvent évoluer autrement. Ils montrent l’effet de chaque trajectoire, pas celle que le monde suivra. Les barres montrent les 80 % centraux des modèles.",
   "ahead_sea": "Cette région est surtout maritime, et la mer se réchauffe plus lentement que la terre.",
-  "ahead_source_ipcc": "Source : Atlas du GIEC"
+  "ahead_source_ipcc": "Source : Atlas du GIEC",
+  "nasa_removed_live": "Mois de pluie de la NASA écartés comme erreurs, car très au-dessus d’ERA5 et de la valeur habituelle de la NASA elle-même : {n} ({months})."
 }

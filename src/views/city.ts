@@ -264,7 +264,7 @@ export function render(file: CityFile, where: Place, notice: HTMLElement | null 
   h('section', {}, h('h2', {}, t('about_data')),
     h('p', {}, t('city_context', { start: years[0]?.[0] ?? '–', end: monthYear(file.power.data_through), city: place.name }), ' ', t('gridded_note'),
       up !== null && up !== undefined && ` ${t('elevation_note', { m: num(up, 0) })}`),
-    !!file.rain.removed?.length && h('p', {}, t('nasa_removed', { n: file.rain.removed.length, months: file.rain.removed.map(monthYear).join(', ') })),
+    !!file.rain.removed?.length && h('p', {}, t(file.live ? 'nasa_removed_live' : 'nasa_removed', { n: file.rain.removed.length, months: file.rain.removed.map(monthYear).join(', ') })),
     file.temp.calibration && h('p', {}, t(`calibrated_${file.temp.calibration.to}`, { v: signed(file.temp.calibration.shift, 1) })),
     h('p', { class: 'soft small' }, t('fetched_line', { name: t('series_nasa'), date: date(file.power.fetched_at) }), file.era5 && ` ${t('fetched_line', { name: t('series_era5'), date: date(file.era5.fetched_at) })}`)));
 }

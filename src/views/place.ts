@@ -3,7 +3,7 @@ import { load, type City, type CityFile, type EnsoFile } from '../data';
 import { h, link } from '../dom';
 import { num } from '../format';
 import { t } from '../i18n';
-import { Busy, era5, km, nasa, readHref, type Place } from '../place';
+import { brokenMonths, Busy, era5, km, nasa, readHref, type Place } from '../place';
 import { ahead } from './ahead';
 import { render } from './city';
 
@@ -13,8 +13,11 @@ export async function study(p: Place): Promise<{ file: CityFile; checked: boolea
     load<EnsoFile>('enso'), load<{ volcanic_years: number[] }>('global'), load<{ data: Inputs['indices'] }>('indices'), nasa(p)]);
   if (!enso || !world) throw new Error('no El Niño record');
   const second = await era5(p, n.through).catch((e: unknown) => { console.error(e); return null; });
+  const removed = second ? brokenMonths(n.data.rain, second.rain) : [];
+  const rain = Object.fromEntries(Object.entries(n.data.rain).filter(([m]) => !removed.includes(m)));
   const now = new Date().toISOString();
-  const results = analyse({ power: n.data, era5: second, enso: enso.seasons, indices: indices?.data ?? {}, volcanic: world.volcanic_years });
+  const results = analyse({ power: { temp: n.data.temp, rain }, era5: second, enso: enso.seasons, indices: indices?.data ?? {}, volcanic: world.volcanic_years });
+  results.rain.removed = removed;
   const city: City = { id: 'place', name: p.name, country: p.country, continent: '', country_code: p.country_code, lat: p.lat, lon: p.lon, ready: true };
   return { checked: !!second, file: {
     live: true, city, volcanic_years: world.volcanic_years, ...results,

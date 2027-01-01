@@ -373,5 +373,6 @@
   "m_long": "These come from the IPCC’s Sixth Assessment Atlas: yearly averages over 58 world regions from 29 climate models for temperature and 27 for rainfall, one run each, against 1995–2014. We show the middle model and the middle 80%. For rainfall we name a direction only when at least 80% of models agree. The three paths are SSP1-2.6, SSP2-4.5 and SSP3-7.0. All models count equally, and some warm faster than other evidence supports, so the top of the range may be too high.",
   "m_credit_meteo": "Forecasts: ECMWF and national weather services, through Open-Meteo.com, CC BY 4.0, adapted here.",
   "m_credit_ipcc": "Projections: IPCC AR6 Working Group I Atlas (Iturbide et al., 2022, doi.org/10.1038/s41597-022-01739-y; Gutiérrez et al., 2021), CC BY 4.0, averaged here.",
-  "m_credit_geonames": "Place names: GeoNames, CC BY 4.0, through Open-Meteo.com."
+  "m_credit_geonames": "Place names: GeoNames, CC BY 4.0, through Open-Meteo.com.",
+  "nasa_removed_live": "NASA rainfall months left out as errors, because they were far above both ERA5 and NASA’s own usual value: {n} ({months})."
 }

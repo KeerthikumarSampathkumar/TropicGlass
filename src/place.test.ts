@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
-import { coordinates, getJson, lean, lookup, parseEra5, parseMonths, parsePower, parseWeeks, placeHref, readHref, regionOf, Busy, type Projections } from './place';
+import { brokenMonths, coordinates, getJson, lean, lookup, parseEra5, parseMonths, parsePower, parseWeeks, placeHref, readHref, regionOf, Busy, type Projections } from './place';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -88,4 +88,12 @@ test('projections are complete and the ranges are in order', () => {
     expect(r[v][s]).toHaveLength(3);
     for (const x of r[v][s]) expect(x.low <= x.mid && x.mid <= x.high && x.n >= 20, `${r.id} ${v} ${s}`).toBe(true);
   }
+});
+
+test('broken NASA months are caught, and a real flood is kept', () => {
+  const months = Array.from({ length: 30 }, (_, i) => `${1991 + i}-08`);
+  const rain = Object.fromEntries(months.map((m) => [m, 2]));
+  const era5 = { ...rain, '2020-08': 3.4, '2019-08': 1 };
+  expect(brokenMonths({ ...rain, '2020-08': 15, '2019-08': 130 }, era5)).toEqual(['2019-08']);
+  expect(brokenMonths({ ...rain, '2019-08': 130 }, {})).toEqual([]); // nothing to check against
 });

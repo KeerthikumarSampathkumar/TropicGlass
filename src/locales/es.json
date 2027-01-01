@@ -331,5 +331,6 @@
   "ahead_models": "La mayoría: {range}. {n} modelos.",
   "ahead_long_note": "Estas cifras son para {region} en conjunto, no para este lugar. Las montañas, costas y ciudades pueden cambiar de otra forma. Muestran qué traería cada camino, no cuál seguirá el mundo. Las barras muestran el 80% central de los modelos.",
   "ahead_sea": "Esta región es sobre todo mar, que se calienta más despacio que la tierra.",
-  "ahead_source_ipcc": "Fuente: Atlas del IPCC"
+  "ahead_source_ipcc": "Fuente: Atlas del IPCC",
+  "nasa_removed_live": "Meses de lluvia de la NASA excluidos como errores, porque superaban con mucho a ERA5 y al valor habitual de la propia NASA: {n} ({months})."
 }

@@ -3,6 +3,7 @@
 import type { Variable } from './data';
 import { daysIn, monthKey, type Series } from './analyse';
 import { lang } from './i18n';
+import { quantile } from './stats';
 
 export interface Place { name: string; region: string; country: string; country_code: string; lat: number; lon: number }
 
@@ -93,6 +94,21 @@ export function parseEra5(d: unknown): Pair {
     return Object.fromEntries([...by].filter(([m, v]) => v.length === daysIn(m)).map(([m, v]) => [m, Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 1000) / 1000]));
   };
   return { temp: monthly(x.temperature_2m_mean), rain: monthly(x.precipitation_sum) };
+}
+
+/**
+ * Rain months that are plainly broken at NASA: over five times both ERA5 and NASA's own
+ * usual month, and over 300 mm above ERA5. The listed cities use three times, but they
+ * have CHIRPS as a second witness. With ERA5 alone the bar is higher, so that real
+ * floods ERA5 underplays (Karachi, August 2020) are kept.
+ */
+export function brokenMonths(rain: Series, era5: Series): string[] {
+  const usual = new Map<string, number[]>();
+  for (const [m, v] of Object.entries(rain)) usual.set(m.slice(5), [...(usual.get(m.slice(5)) ?? []), v]);
+  return Object.keys(rain).filter((m) => {
+    const [v, e] = [rain[m]!, era5[m]];
+    return e !== undefined && v > 5 * e && (v - e) * daysIn(m) > 300 && v > 5 * quantile(usual.get(m.slice(5))!, 0.5);
+  }).sort();
 }
 
 /** Keep fetched records for this visit, so going back does not ask again. */

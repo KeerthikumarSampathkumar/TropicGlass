@@ -86,6 +86,7 @@ Both show each season against the same season's 1991–2020 average, which needs
 - **Lookup:** GeoNames through Open-Meteo, or coordinates, or the browser's location. Locations are rounded to two decimals, about 1 km, before anything is fetched.
 - **Records:** NASA POWER (about 50 km) and ERA5 (about 25 km), each in one request. Nearby villages can share the same figures.
 - **Tests:** `src/analyse.ts` follows `pipeline/analyse.py`. `src/analyse.test.ts` checks that both agree on invented data. On the 54 real cities every estimate matched, and 11 of about 3,900 verdicts differed. Those were borderline, and the random shuffling fell on the other side. After changing the Python calculations, change the TypeScript too and run `python -m scripts.browser_fixture`.
+- **Broken NASA months:** dropped when over five times both ERA5 and NASA's usual month, and over 300 mm above ERA5. In January 2026 NASA gives Singapore 4,226 mm and ERA5 29 mm.
 - **Left out:** CHIRPS, weather stations and emissions, which need bulk downloads. So a looked-up place has had fewer checks.
 - **Limits:** Open-Meteo's free service allows each network 600 weighted calls a minute and 10,000 a day, for non-commercial use. By its formula one new place costs about 400, so about 25 new places a day. Past that, the page says so.
 
