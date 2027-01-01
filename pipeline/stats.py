@@ -78,6 +78,8 @@ def correlation(a, b) -> float:
 def partial_rank_correlation(x, y, controls) -> dict:
     """Spearman correlation of x and y after removing the controls from both."""
     n, k = len(x), len(controls)
+    x, y = np.round(x, 9), np.round(y, 9)  # tiny rounding errors must not break ties
+    controls = [np.round(c, 9) for c in controls]
     design = np.column_stack([np.ones(n)] + [stats.rankdata(c) for c in controls])
 
     def leftover(v):

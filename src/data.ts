@@ -35,7 +35,7 @@ export interface Station {
   match: 'close' | 'partly' | 'poor'; bias: number; bias_unit?: 'degrees' | 'percent' | 'mm'; removed?: number; third_r?: number; links?: { season: string; r: number; status: 'signal' | 'no_signal' }[]; years: [number, number][]; trend?: { station: Slope; nasa: Slope };
 }
 export interface CityFile {
-  demo?: boolean; city: City; power: Meta & { cell_elevation_m: number | null }; era5: Meta | null; ghcn?: Meta | null; chirps?: Meta | null;
+  demo?: boolean; /** Worked out in the reader's browser, for a place they looked up. */ live?: boolean; city: City; power: Meta & { cell_elevation_m: number | null }; era5: Meta | null; ghcn?: Meta | null; chirps?: Meta | null;
   emissions?: (Meta & { area: { id: string; name: string }; year: number; total: number; sectors: Record<string, number> }) | null; volcanic_years: number[];
   rain: { removed?: string[]; trend: Trend; seasons: SeasonRow[]; patterns: Pattern[]; station?: Station | null };
   temp: { calibration?: { to: 'station' | 'era5'; shift: number; n: number }; trend: Trend; seasons: SeasonRow[]; patterns: Pattern[]; station?: Station | null };

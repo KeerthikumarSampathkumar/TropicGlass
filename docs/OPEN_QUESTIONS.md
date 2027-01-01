@@ -24,6 +24,7 @@ None of these is a new discovery. Scientists work on all of them. They are gathe
 8. **Extremes.** Seasonal averages hide them: the same total can fall gently or in three floods.
 9. **Finer temperature.** ERA5-Land works at 9 km, and could replace NASA for temperature if it follows the stations better.
 10. **Rainfall from CHIRPS first.** If CHIRPS follows the stations better than NASA does, it could become the main rainfall source.
+11. **Forecast track record.** Compare past seasonal forecasts with what happened, and show the score for each place.
 
 ## Sources looked at and left out
 

@@ -8,6 +8,8 @@ import { country, digits, localSeason, monthYear, date, num, range, seasonName, 
 import { t, type Key } from '../i18n';
 import en from '../locales/en.json';
 import { picture, shareButtons } from '../share';
+import type { Place } from '../place';
+import { ahead } from './ahead';
 import { missing } from './shared';
 
 const EVENTS: EventPhase[] = ['el_nino', 'la_nina'];
@@ -220,12 +222,21 @@ function patterns(list: Pattern[], v: Variable): HTMLElement {
   return out;
 }
 
+const englishCountry = (code?: string) => { try { return (code && new Intl.DisplayNames(['en'], { type: 'region' }).of(code)) || ''; } catch { return ''; } };
+
 export async function city(id: string): Promise<HTMLElement> {
   const list = await load<{ cities: City[] }>('cities');
   const place = list?.cities.find((c) => c.id === id);
   if (!place) return h('section', { class: 'empty' }, h('h1', {}, t('city_unknown')), h('p', {}, link('#/', t('back_home'))));
   const file = place.ready ? await load<CityFile>(`cities/${id}`) : null;
   if (!file) return missing(t('city_missing_title', { city: place.name }));
+  return render(file, { name: place.name, region: '', country: place.country, country_code: place.country_code ?? '', lat: place.lat, lon: place.lon });
+}
+
+/** One place's page, for the listed cities and for any place the reader looks up. */
+export function render(file: CityFile, where: Place, notice: HTMLElement | null = null): HTMLElement {
+  const place = file.city;
+  const land = [where.region, country({ ...place, country: place.country || englishCountry(place.country_code) })].filter(Boolean).join(', ');
 
   const body = h('div');
   const found = h('div', { class: 'finding' });
@@ -238,16 +249,17 @@ export async function city(id: string): Promise<HTMLElement> {
     const f = findings(place.name, v, file[v].seasons);
     found.replaceChildren(h('p', { class: 'big' }, f.head), ...(f.body ? [h('p', {}, f.body)] : []));
     disc.replaceChildren(glass(file[v].seasons, v, place.name));
-    body.replaceChildren(seasons(file, v), trend(file[v].trend, v), station(file[v].station, !!file.ghcn, file[v].trend.years, v), patterns(file[v].patterns, v), ...(file.emissions ? [emissions(file.emissions)] : []));
+    body.replaceChildren(ahead(where, v), seasons(file, v), trend(file[v].trend, v), ...(file.live ? [] : [station(file[v].station, !!file.ghcn, file[v].trend.years, v)]), patterns(file[v].patterns, v), ...(file.emissions ? [emissions(file.emissions)] : []));
   };
   // A desert city has no usable rainfall comparison, so open on temperature.
   show(file.rain.seasons.some((r) => 'r' in r.link) ? 'rain' : 'temp');
   const years = file.temp.trend.years;
   const up = file.power.cell_elevation_m;
   return h('div', {}, h('section', { class: 'place deep' },
-    h('div', { class: 'intro' }, h('h1', {}, place.name, ' ', h('span', { class: 'soft' }, country(place))),
+    h('div', { class: 'intro' }, h('h1', {}, place.name, ' ', h('span', { class: 'soft' }, land)),
       h('div', { class: 'tabs', role: 'group', 'aria-label': t('variable_label') }, ...tabs), found, h('p', { class: 'soft small' }, t('gridded_short')),
-      shareButtons(id, () => picture(place.name, country(place), findings(place.name, now, file[now].seasons).head, file[now].seasons, now))), disc),
+      notice,
+      shareButtons(file.live ? place.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-') : place.id, () => picture(place.name, land, findings(place.name, now, file[now].seasons).head, file[now].seasons, now))), disc),
   body,
   h('section', {}, h('h2', {}, t('about_data')),
     h('p', {}, t('city_context', { start: years[0]?.[0] ?? '–', end: monthYear(file.power.data_through), city: place.name }), ' ', t('gridded_note'),

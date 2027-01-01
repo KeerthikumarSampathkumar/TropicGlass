@@ -222,6 +222,8 @@ def build(cities: list[dict], paths: Paths, sources: dict, report: Report, demo:
                                         volcanic_years=volcano, **{k: v for k, v in d.items() if k != "volcanic_forcing"}))
 
     index_data = {k: raw[k]["data"] for k in ("dmi", "nao", "sam") if raw[k]}
+    if index_data:  # the site tests any town in the reader's browser, and needs these for it
+        write(pub / "indices.json", dict(schema_version=SCHEMA_VERSION, **flag, data=index_data))
     listing, globe, counts = [], [], {"power": 0, "era5": 0, "ghcn": 0, "chirps": 0, "trace": 0}
     keep = {f"{c['id']}.json" for c in cities}
     for old in (pub / "cities").glob("*.json"):

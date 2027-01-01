@@ -1,3 +1,4 @@
+import json
 import io
 from pathlib import Path
 from datetime import date
@@ -161,3 +162,12 @@ def test_broken_nasa_months_need_everyone_to_disagree():
     assert broken_nasa_months(nasa, usual, usual | {"2020-02": 22.0}) == []  # a real flood
     wet = {m: 25.0 for m in MONTHS}
     assert broken_nasa_months(wet, usual, usual) == []  # NASA is always wetter here: a bias, not an error
+
+
+def test_browser_fixture_matches_the_pipeline():
+    from scripts.browser_fixture import PATH, build
+    saved = json.loads(PATH.read_text("utf-8"))
+    for k in ("full", "single"):
+        fresh = json.loads(json.dumps(build()[k]))
+        assert [r["link"]["status"] for r in fresh["rain"]["seasons"]] == [r["link"]["status"] for r in saved[k]["rain"]["seasons"]]
+        assert fresh["temp"]["trend"]["slope"] == pytest.approx(saved[k]["temp"]["trend"]["slope"])

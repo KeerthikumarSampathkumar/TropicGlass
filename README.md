@@ -1,6 +1,6 @@
 # Tropic Glass
 
-Pick a city and see, in plain language, how El Niño, La Niña and long-term warming relate to its rainfall and temperature. Spin a globe of 54 cities, play back every season since 1981, and open a city to see its whole record as one disc. Each city is checked against a nearby weather station, and its disc can be saved as an image.
+Type any city, town or village and see, in plain language, how El Niño, La Niña and long-term warming relate to its rainfall and temperature. Spin a globe of 54 cities, play back every season since 1981, and open a city to see its whole record as one disc. Each city is checked against a nearby weather station, and its disc can be saved as an image.
 
 The site comes in English, Spanish, French, Hindi and Tamil. In recent versions of Chrome and Edge, readers can pick from about 30 more, translated on their own device.
 
@@ -42,6 +42,8 @@ npm run build
 | Path | What it holds |
 |---|---|
 | `config/cities.json` | The cities. [Add yours](CONTRIBUTING.md). |
+| `src/place.ts`, `src/analyse.ts` | Any place on Earth: lookup, records and forecasts fetched in the reader's browser, with the same tests as the pipeline |
+| `public/projections.json` | IPCC regional projections, made once by `scripts/build_projections.py` |
 | `config/sources.json` | Data addresses and terms |
 | `pipeline/` | Fetching and calculations |
 | `data/raw/` | Data as fetched, one file per source or city |
@@ -58,7 +60,7 @@ The last good file stays in place. The Methods page shows the failure and the da
 
 ## Limits
 
-- Links between El Niño and local weather are not proof of cause, and nothing here is a forecast.
+- Links between El Niño and local weather are not proof of cause, and describe the past. Only the part called “What's ahead” is a forecast.
 - City data are estimates for an area about 55 km across. They differ from local station records.
 - "No clear signal" means the data does not show one. It does not mean there is no effect.
 

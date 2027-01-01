@@ -1,10 +1,11 @@
 import { ribbon } from '../charts';
 import { load, type City, type EnsoFile, type GlobeFile } from '../data';
 import { dataTable, h } from '../dom';
-import { country, SEASONS, seasonName, seasonYear, signed } from '../format';
+import { country, num, SEASONS, seasonName, seasonYear, signed } from '../format';
 import { amount, legend } from '../glass';
 import { t, type Key } from '../i18n';
 import { globe, type Dot, type Scene } from '../map';
+import { coordinates, km, lookup, placeHref } from '../place';
 
 /** Lower case, without accents, so 'bogota' finds 'Bogotá'. */
 export const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
@@ -44,18 +45,46 @@ function happening(e: EnsoFile | null): HTMLElement {
 
 const cityLink = (c: City) => h('li', {}, h('a', { href: `#/city/${c.id}` }, h('span', { class: 'name' }, c.name), ' ', h('span', { class: 'soft' }, country(c))));
 
+/** Cities with the fullest records come first, then any place on Earth, looked up as the reader types. */
 function finder(cities: City[]): HTMLElement {
-  const list = h('ul', { class: 'hits', 'aria-live': 'polite' });
-  const input = h('input', { type: 'search', id: 'find', autocomplete: 'off', placeholder: t('find_hint'), onInput: () => {
-    const q = input.value;
-    const found = q.trim() ? search(cities, q) : [];
-    list.replaceChildren(...found.slice(0, 6).map(cityLink), ...(q.trim() && !found.length ? [h('li', {}, t('find_none', { q }))] : []));
-  } });
-  return h('form', { role: 'search', onSubmit: (ev: Event) => {
-    ev.preventDefault();
-    const first = input.value.trim() && search(cities, input.value)[0];
-    if (first) location.hash = `#/city/${first.id}`;
-  } }, h('label', { for: 'find' }, t('find_label')), input, list);
+  const out = h('ul', { class: 'hits', 'aria-live': 'polite' });
+  const said = h('p', { class: 'soft small', 'aria-live': 'polite' });
+  let turn = 0;
+  let timer = 0;
+  let best = '';
+  const item = (href: string, name: string, where: string, extra = '') =>
+    h('li', {}, h('a', { href }, h('span', { class: 'name' }, name), ' ', h('span', { class: 'soft' }, where), extra && h('span', { class: 'soft small block' }, extra)));
+  const draw = (rows: HTMLElement[]) => { best = rows[0]?.querySelector('a')?.getAttribute('href') ?? ''; out.replaceChildren(...rows); };
+
+  const type = () => {
+    const mine = ++turn;
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (!q) return draw([]);
+    const point = coordinates(q);
+    if (point) return draw([item(placeHref({ ...point, name: '', region: '', country: '', country_code: '' }), `${num(point.lat, 2)}, ${num(point.lon, 2)}`, t('find_point'))]);
+    const ours = search(cities, q).slice(0, 4);
+    const mineRows = ours.map((c) => item(`#/city/${c.id}`, c.name, country(c), t('find_full')));
+    const more = (x: string) => h('li', { class: 'soft' }, x);
+    if ([...q].length < 2) return draw(mineRows);
+    draw([...mineRows, more(t('find_looking'))]);
+    timer = window.setTimeout(() => void lookup(q).then((found) => {
+      if (mine !== turn) return;
+      // A listed city has its own, fuller page, so do not offer it twice.
+      const rows = found.filter((p) => !ours.some((c) => km(c, p) < 25 && plain(c.name) === plain(p.name)))
+        .map((p) => item(placeHref(p), p.name, [p.region, country({ country: p.country, country_code: p.country_code })].filter(Boolean).join(', ')));
+      draw(mineRows.length + rows.length ? [...mineRows, ...rows].slice(0, 9) : [more(t('find_none', { q }))]);
+    }, () => { if (mine === turn) draw([...mineRows, more(t('find_failed'))]); }), 300);
+  };
+  const input = h('input', { type: 'search', id: 'find', autocomplete: 'off', placeholder: t('find_hint'), onInput: type });
+  const here = h('button', { type: 'button', class: 'plain', onClick: () => {
+    said.textContent = t('find_locating');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => { location.hash = placeHref({ lat: coords.latitude, lon: coords.longitude, name: t('find_here_name'), region: '', country: '', country_code: '' }); },
+      () => { said.textContent = t('find_here_failed'); }, { timeout: 15_000, maximumAge: 600_000 });
+  } }, t('find_here'));
+  return h('form', { role: 'search', onSubmit: (ev: Event) => { ev.preventDefault(); if (best) location.hash = best; } },
+    h('label', { for: 'find' }, t('find_label')), h('div', { class: 'find-box' }, input, out), 'geolocation' in navigator && here, said);
 }
 
 type Layer = 'temp' | 'rain' | 'warming' | 'link';

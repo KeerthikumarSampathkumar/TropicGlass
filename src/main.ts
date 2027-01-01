@@ -9,6 +9,7 @@ import { city } from './views/city';
 import { global } from './views/global';
 import { home } from './views/home';
 import { methods } from './views/methods';
+import { place } from './views/place';
 
 await initLanguage(); // everything below is written in the reader's language
 
@@ -29,6 +30,7 @@ async function route(first = false): Promise<void> {
   try {
     if (path === '') view = await home();
     else if (path.startsWith('city/')) view = await city(path.slice(5));
+    else if (path.startsWith('place/')) view = await place(path.slice(6));
     else if (path === 'global') view = await global();
     else if (path === 'methods') view = await methods();
     else view = h('section', { class: 'empty' }, h('h1', {}, t('not_found')), h('p', {}, link('#/', t('back_home'))));

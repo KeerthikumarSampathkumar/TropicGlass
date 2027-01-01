@@ -27,6 +27,12 @@ Checked on 31 December 2026. None of these organisations has endorsed this proje
 
 **Climate TRACE:** Climate TRACE Emissions Inventory, https://climatetrace.org. The access date is in each file in `data/raw/trace`.
 
+**IPCC regional projections (CC BY 4.0):** Iturbide, M., et al. (2022). Implementation of FAIR principles in the IPCC: the WGI AR6 Atlas repository. Scientific Data 9, 629. https://doi.org/10.1038/s41597-022-01739-y. IPCC (2023). Atlas. In Climate Change 2021: The Physical Science Basis, pp. 1927–2058. https://doi.org/10.1017/9781009157896.021. Changed here: monthly values are averaged into periods and summarised across models.
+
+**Forecasts (CC BY 4.0):** ECMWF and national weather services, through [Open-Meteo](https://open-meteo.com). Free for non-commercial use.
+
+**Place names (CC BY 4.0):** [GeoNames](https://www.geonames.org), through Open-Meteo.
+
 **Indicators of Global Climate Change:** Forster, P. M., et al. (2026). Indicators of Global Climate Change 2025. Earth System Science Data, 18, 3889–3933. https://doi.org/10.5194/essd-18-3889-2026. Data: Smith, C., et al., https://doi.org/10.5281/zenodo.20499280.
 
 ## Changes we make

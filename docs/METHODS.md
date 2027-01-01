@@ -79,6 +79,24 @@ Spearman partial correlations between each season and the Indian Ocean Dipole, N
 
 Both show each season against the same season's 1991–2020 average, which needs at least 25 of those years. Temperature keeps its long-term trend here, so recent years look warm. Seasons averaging under 30 mm of rain are left blank. The box in the Pacific is the Niño 3.4 region, coloured by RONI. The sea around it is decoration, not data.
 
+## Any town or village
+
+54 cities are prepared monthly. Any other place is worked out in the reader's browser, because there is no server to do it.
+
+- **Lookup:** GeoNames through Open-Meteo, or coordinates, or the browser's location. Locations are rounded to two decimals, about 1 km, before anything is fetched.
+- **Records:** NASA POWER (about 50 km) and ERA5 (about 25 km), each in one request. Nearby villages can share the same figures.
+- **Tests:** `src/analyse.ts` follows `pipeline/analyse.py`. `src/analyse.test.ts` checks that both agree on invented data. On the 54 real cities every estimate matched, and 11 of about 3,900 verdicts differed. Those were borderline, and the random shuffling fell on the other side. After changing the Python calculations, change the TypeScript too and run `python -m scripts.browser_fixture`.
+- **Left out:** CHIRPS, weather stations and emissions, which need bulk downloads. So a looked-up place has had fewer checks.
+- **Limits:** Open-Meteo's free service allows each network 600 weighted calls a minute and 10,000 a day, for non-commercial use. By its formula one new place costs about 400, so about 25 new places a day. Past that, the page says so.
+
+## Forecasts and projections
+
+- **10 days:** Open-Meteo's choice of national weather models.
+- **6 weeks:** ECMWF extended range. The chance is the share of runs above the model's own weekly average.
+- **Months:** ECMWF SEAS5. The average run's departure is the published one. Each run's departure is its monthly total minus the mean of all runs, plus the published departure. Months not covered in full, or by fewer than 20 runs, are dropped.
+- **Lean:** temperature needs 70% of runs on one side. Rain needs 60% for wetter and 20% or fewer for drier, because rainfall is skewed and ordinary periods fall below the average more often than not. These limits are our choice. We have not measured how often the forecasts come true.
+- **To 2100:** IPCC AR6 Atlas averages for 58 regions, 1995–2014 baseline, scenarios SSP1-2.6, SSP2-4.5 and SSP3-7.0. Median and 10th to 90th percentile across 29 models for temperature and 27 for rainfall (26 to 29 by period). A rainfall direction is named only when 80% of models agree. Models are not weighted, so the top of the range may be too high. Ocean regions use averages that are mostly sea.
+
 ## Known weaknesses
 
 - Neighbouring years are treated as independent, though La Niña often lasts two or three winters.

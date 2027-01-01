@@ -2,6 +2,8 @@
 
 ## Add a city
 
+Anyone can already look up any place. Adding a city to the list gives it the fuller record: weather stations, CHIRPS rainfall, emissions and a dot on the globe.
+
 1. Open `config/cities.json` and add a line:
 
    ```json
