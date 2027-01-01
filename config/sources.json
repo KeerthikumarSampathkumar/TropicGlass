@@ -57,10 +57,10 @@
     "terms_url": "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-monthly"
   },
   "chirps": {
-    "url": "https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/global/tifs/",
-    "name": "CHIRPS v3 rainfall (Climate Hazards Center, UC Santa Barbara)",
+    "url": "https://data.source.coop/wfp/chirps-dekad/v3.0/",
+    "name": "CHIRPS v3 rainfall (Climate Hazards Center, through the World Food Programme)",
     "terms": "CC BY 4.0",
-    "terms_url": "https://www.chc.ucsb.edu/data/chirps3"
+    "terms_url": "https://source.coop/wfp/chirps-dekad"
   },
   "trace": {
     "url": "https://api.climatetrace.org/v7",

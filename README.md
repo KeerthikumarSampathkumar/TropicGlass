@@ -17,7 +17,7 @@ If the push step fails, check that **Settings > Actions > General** gives workfl
 
 Until step 3 finishes, the site says the data has not been fetched. It never shows made-up numbers.
 
-CHIRPS, the finer rainfall dataset, has over 500 monthly maps. The first runs read as many as they can in 25 minutes and carry on next time. It joins the results once it is complete.
+CHIRPS, the finer rainfall dataset, is spread over 1,600 maps. The first runs read as many as they can in 25 minutes and carry on next time. It joins the results once it is complete.
 
 ## Work on it
 

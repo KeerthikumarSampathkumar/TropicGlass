@@ -1,4 +1,5 @@
 import io
+from pathlib import Path
 from datetime import date
 
 import numpy as np
@@ -25,9 +26,11 @@ def maps(tmp_path):
     for month, value in (("1981-01", 31.0), ("1981-02", 56.0), ("2020-01", 62.0)):
         a = np.full((40, 40), value, "float32")
         a[:, :20] = -9999
-        with rasterio.open(chirps.file_url(f"{tmp_path}/", month), "w", driver="GTiff", height=40, width=40, count=1,
-                           dtype="float32", crs="EPSG:4326", transform=from_origin(19.0, 11.0, 0.05, 0.05), nodata=-9999) as ds:
-            ds.write(a, 1)
+        for part, path in enumerate(chirps.file_urls(f"{tmp_path}/", month), 1):
+            Path(path).parent.mkdir(parents=True)
+            with rasterio.open(path, "w", driver="GTiff", height=40, width=40, count=1, dtype="float32", crs="EPSG:4326",
+                               transform=from_origin(19.0, 11.0, 0.05, 0.05), nodata=-9999) as ds:
+                ds.write(np.where(a < 0, a, a * part / 6), 1)  # parts of 1/6, 2/6 and 3/6 add up to the month
     return f"{tmp_path}/"
 
 
@@ -49,17 +52,30 @@ def test_chirps_is_not_used_until_the_early_years_are_in():
     assert chirps.series(saved, CITY) is None
 
 
+def test_chirps_uses_the_published_folder_layout():
+    assert chirps.file_urls("b/", "2026-11")[2] == "b/2026/11/21/chirps-v3.0.2026.11.3.tif"
+
+
+def test_chirps_leaves_out_a_month_with_a_missing_part(maps, monkeypatch):
+    Path(chirps.file_urls(maps, "1981-01")[1]).unlink()
+    monkeypatch.setattr(chirps, "months_until", lambda t: ["1981-04", "1981-03", "1981-02", "1981-01"])
+    out, _, error = chirps.update(maps, [CITY], {}, date(2026, 1, 1), 5, prefix="")
+    assert error is None and out["data"]["a"] == {"1981-02": 2.0}
+
+
 def test_chirps_keeps_what_it_read_before_an_error(maps, monkeypatch):
     monkeypatch.setattr(chirps, "WORKERS", 1)
-    monkeypatch.setattr(chirps, "months_until", lambda t: ["1981-03", "1981-02", "1981-01", "1970-01"])
+    monkeypatch.setattr(chirps, "months_until", lambda t: ["1981-04", "1981-03", "1981-02", "1981-01"])
+    bad = chirps.file_urls(maps, "1981-01")[0]
+    Path(bad).write_text("not a map")
     out, _, error = chirps.update(maps, [CITY], {}, date(2026, 1, 1), 5, prefix="")
-    assert error and out["data"]["a"] == {"1981-01": 1.0, "1981-02": 2.0}
+    assert error and out["data"]["a"] == {"1981-02": 2.0}
 
 
-def test_a_missing_old_map_is_an_error_and_keeps_the_saved_file(maps, tmp_path, monkeypatch):
-    monkeypatch.setattr(chirps, "months_until", lambda t: ["1990-03", "1990-02", "1990-01"])
+def test_a_failed_first_read_keeps_the_saved_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(chirps, "update", lambda *a: (_ for _ in ()).throw(OSError("timed out")))
     paths, report = Paths(tmp_path / "raw", tmp_path / "pub"), refresh.Report(None)
-    refresh.fetch_chirps({"url": maps}, [CITY], paths, report, 5)
+    refresh.fetch_chirps({"url": "x"}, [CITY], paths, report, 5)
     assert report.sources["chirps"]["ok"] is False and not (paths.raw / "chirps.json").exists()
 
 

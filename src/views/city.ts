@@ -131,7 +131,7 @@ function emissions(e: NonNullable<CityFile['emissions']>): HTMLElement {
   const top = Math.max(...rows.map(([, v]) => v));
   const name = (k: string) => { const key = `em_${k}`; return key in en ? t(key as Key) : k; };
   return h('section', {}, h('h2', {}, t('em_title')),
-    h('p', { class: 'lede' }, t('em_line', { v: num(e.total / 1e6, 1), year: e.year, area: e.area.name })),
+    h('p', { class: 'lede' }, t('em_line', { v: num(e.total / 1e6, 1), year: e.year, area: e.area.name.replace(/ Urban Area$/, '') })),
     h('ul', { class: 'ranges amounts' }, ...rows.map(([k, v]) => h('li', {}, h('span', { class: 'name' }, name(k)),
       h('span', { class: 'amount', 'aria-hidden': 'true' }, h('span', { style: `width:${(100 * v) / top}%` })),
       h('span', { class: 'fig' }, h('strong', {}, `${num(v / 1e6, v < 1e5 ? 2 : 1)} Mt`), ' ', h('span', { class: 'soft small' }, `${num((100 * v) / e.total, 0)}%`))))),

@@ -19,7 +19,7 @@ export async function methods(): Promise<HTMLElement> {
       h('div', { class: 'scroll', tabindex: 0 }, h('table', { class: 'status' },
         h('thead', {}, h('tr', {}, ...heads.map((c) => h('th', { scope: 'col' }, c)))),
         h('tbody', {}, ...Object.values(status.sources).map((s) => h('tr', { class: s.ok === false ? 'failed' : '' },
-          h('th', { scope: 'row' }, link(s.source_url.includes('raw.githubusercontent') ? 'https://github.com/ClimateIndicator/data' : s.source_url.startsWith('https://api.') ? s.terms_url : s.source_url, s.name),
+          h('th', { scope: 'row' }, link(s.source_url.includes('raw.githubusercontent') ? 'https://github.com/ClimateIndicator/data' : s.source_url.startsWith('https://api.') || s.source_url.includes('data.source.coop') ? s.terms_url : s.source_url, s.name),
             s.cities !== undefined && h('span', { class: 'soft small block' }, t('cities_count', { n: s.cities, total: s.cities_total ?? 0 }))),
           h('td', {}, s.data_through ? monthYear(s.data_through) : '–'), h('td', {}, s.fetched_at ? date(s.fetched_at) : '–'),
           h('td', {}, state(s)), h('td', {}, link(s.terms_url, s.terms)))))))),

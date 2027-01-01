@@ -7,7 +7,7 @@ Checked on 31 December 2026. None of these organisations has endorsed this proje
 | RONI, ONI, Dipole Mode Index, NAO, Antarctic Oscillation | NOAA Climate Prediction Center | [US public domain](https://www.weather.gov/disclaimer) |
 | Monthly temperature and rainfall | NASA POWER, from MERRA-2 | CC BY 4.0 ([listed here](https://power.larc.nasa.gov/llms.txt)), with [requested wording](https://power.larc.nasa.gov/docs/referencing/) |
 | ERA5 daily temperature and rainfall | Copernicus Climate Change Service / ECMWF, through [Open-Meteo](https://open-meteo.com/) | CC BY 4.0. The free service is for [non-commercial use](https://open-meteo.com/en/terms). |
-| CHIRPS v3 rainfall | Climate Hazards Center, UC Santa Barbara | [CC BY 4.0](https://www.chc.ucsb.edu/data/chirps3) |
+| CHIRPS v3 rainfall | Climate Hazards Center, UC Santa Barbara, through the [World Food Programme's copy](https://source.coop/wfp/chirps-dekad) | CC BY 4.0 |
 | City emissions | [Climate TRACE](https://climatetrace.org/data) | [CC BY 4.0](https://climatetrace.org/terms) |
 | Urban area outlines | GHSL Functional Urban Areas, European Commission JRC, through the [Portolan mirror](https://github.com/portolan-mirrors/climate-trace) | CC BY 4.0 |
 | Weather station records | NOAA NCEI, GHCN-Monthly version 4 | US government data. NOAA asks to be cited. |

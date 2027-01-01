@@ -113,10 +113,10 @@ def test_the_first_workflow_file_also_fetches_new_sources(monkeypatch, tmp_path)
     called = []
     monkeypatch.setattr(refresh, "DEFAULT_PATHS", Paths(tmp_path / "raw", tmp_path / "pub"))
     monkeypatch.setattr(refresh, "fetch_single", lambda k, *a: called.append(k))
-    for k in ("power", "era5", "ghcn"):
+    for k in ("power", "era5", "ghcn", "chirps", "trace"):
         monkeypatch.setattr(refresh, f"fetch_{k}", lambda *a, k=k, **kw: called.append(k))
     refresh.main(["--only", "roni,oni,dmi,nao,sam,igcc,power,era5"])
-    assert "ghcn" in called
+    assert {"ghcn", "chirps", "trace"} <= set(called)
 
 
 MONTHS = [f"{y}-{m:02d}" for y in range(1981, 2026) for m in range(1, 13)]

@@ -35,7 +35,7 @@ For each city, variable and 3-month season:
 
 **Second dataset.** ERA5 must show a difference, or an overall link, in the same direction with an interval that excludes zero.
 
-**Third dataset, rainfall only.** [CHIRPS v3](https://www.chc.ucsb.edu/data/chirps3) works at about 5 km instead of 55 km. Once its record is complete, it must pass the same check as ERA5, or the result becomes "mixed". It is partly built from rain gauges, so it is not independent of the stations below.
+**Third dataset, rainfall only.** [CHIRPS v3](https://www.chc.ucsb.edu/data/chirps3) works at about 5 km instead of 55 km. Once its record is complete, it must pass the same check as ERA5, or the result becomes "mixed". We read the World Food Programme's public copy, because the producer's server often refuses automated downloads, and add its three ten-day maps into each month. It is partly built from rain gauges, so it is not independent of the stations below.
 
 ## Trends
 
