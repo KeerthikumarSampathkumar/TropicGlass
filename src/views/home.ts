@@ -1,3 +1,4 @@
+import { simply } from './shared';
 import { ribbon } from '../charts';
 import { load, type City, type EnsoFile, type GlobeFile } from '../data';
 import { dataTable, h } from '../dom';
@@ -174,7 +175,7 @@ export async function home(): Promise<HTMLElement> {
   if (!g) world.show({ scale: 'temp', roni: null, dots: cities.map((city) => ({ city, value: null, solid: false, text: t('no_value') })) });
   return h('div', {},
     h('section', { class: 'hero deep' },
-      h('div', { class: 'intro' }, h('h1', {}, t('hero_title')), h('p', { class: 'lede' }, t('hero_lede')), finder(cities)),
+      h('div', { class: 'intro' }, h('h1', {}, t('hero_title')), h('p', { class: 'lede' }, t('hero_lede')), simply('home'), finder(cities)),
       world.el,
       g ? explorer(cities, g, enso, world.show) : h('p', { class: 'explorer note' }, t('find_missing'))),
     happening(enso),

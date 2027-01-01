@@ -115,6 +115,24 @@ Both show each season against the same season's 1991–2020 average, which needs
 - **Tree cover loss:** by country, at 30% canopy. Disputed areas that the source lists separately are left out.
 - Neither is compared with rainfall or El Niño, and neither feeds any other result.
 
+## Our planet
+
+`#/planet` shows one topic at a time. World records are fetched by `pipeline/sources/planet.py`. All text is in `src/planet.json`.
+
+- **Numbers in the text** are worked out from the records by `figures()` in `src/views/planet.ts`, so they change with the data. A missing figure stops the page instead of leaving a blank.
+- **Claims about living things and the future** are fixed text from published assessments. Each names its source, and a test checks that. Review them when a new IPCC, IPBES, FAO or Living Planet report comes out.
+- **Red List shares** leave out species that are extinct or too little known, as IUCN does. Only groups where nearly every known species has been checked are shown.
+- **What we don't know is said:** there is no world count of microbes, and evidence on insects is thin.
+- **Sea level** comes from a file that ends in 2024 and is no longer updated.
+
+## Reading level
+
+Three levels: ages 7 to 11, 12 to 15, and 16 and over. A link with `?age=child`, `?age=teen` or `?age=adult` opens at that level, which helps teachers.
+
+- It changes wording and how much is shown, never a number or a finding.
+- The youngest level hides tables, stations, other climate patterns and small print, and puts a plain line in each section. Tests limit sentence length and keep out words about death.
+- The wording has not been tested with children. Ask a teacher to read it.
+
 ## Known weaknesses
 
 - Neighbouring years are treated as independent, though La Niña often lasts two or three winters.

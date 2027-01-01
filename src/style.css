@@ -237,3 +237,27 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .track.dry { --c: var(--dry); }
 .part .ranges { max-width: 46rem; }
 .days td, .days th { white-space: nowrap; }
+
+/* Reading level: younger readers see less at once. Nothing that changes a finding is hidden without a plain line in its place. */
+[data-age='child'] .adv, [data-age='child'] main section:not(.planet *) > .note, [data-age='child'] .part .note, [data-age='child'] .part .wide { display: none; }
+[data-age='child'] main { font-size: 1.12rem; }
+.simple { background: var(--line); padding: 0.9rem 1.1rem; max-width: 42rem; border-inline-start: 6px solid var(--third); }
+.lang { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.topics { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.topics a { padding: 0.55rem 1rem; border: 2px solid currentcolor; text-decoration: none; font-weight: 600; }
+.topics a[aria-current] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.charts { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.record-chart { margin: 0; display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.record-chart h3 { margin: 0; }
+.life { list-style: none; margin: 0; padding: 0; max-width: 52rem; }
+.life li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.2rem 1.2rem; padding: 0.9rem 0; border-top: 1px solid var(--line); }
+.life .who { font-weight: 700; }
+.life .block { display: block; margin-top: 0.3rem; }
+.dots { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); max-width: 62rem; }
+.dots strong { font-size: 1.5rem; }
+.hundred { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin-bottom: 0.5rem; max-width: 9.5rem; }
+.hundred i { aspect-ratio: 1; border-radius: 50%; background: var(--line); }
+.hundred .on { background: var(--warm); }
+.threat { display: grid; gap: 1rem; }
+@media (max-width: 30rem) { .life li { grid-template-columns: minmax(0, 1fr); } .dots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; } }

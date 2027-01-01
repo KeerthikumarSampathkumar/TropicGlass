@@ -1,0 +1,537 @@
+{
+  "sources": {
+    "sr15": [
+      "IPCC, Global Warming of 1.5 °C (2018)",
+      "https://www.ipcc.ch/sr15/chapter/spm/"
+    ],
+    "syr": [
+      "IPCC, Synthesis Report (2023)",
+      "https://www.ipcc.ch/report/ar6/syr/summary-for-policymakers/"
+    ],
+    "wg2": [
+      "IPCC, Impacts, Adaptation and Vulnerability (2022)",
+      "https://www.ipcc.ch/report/ar6/wg2/chapter/summary-for-policymakers/"
+    ],
+    "polar": [
+      "IPCC, Polar Regions (2022)",
+      "https://www.ipcc.ch/report/ar6/wg2/chapter/ccp6/"
+    ],
+    "srocc": [
+      "IPCC, Ocean and Cryosphere (2019)",
+      "https://www.ipcc.ch/srocc/"
+    ],
+    "warren": [
+      "Warren and others, Science (2018)",
+      "https://pubmed.ncbi.nlm.nih.gov/29773751/"
+    ],
+    "plankton": [
+      "Cavicchioli and others, Nature Reviews Microbiology (2019)",
+      "https://par.nsf.gov/servlets/purl/10113599"
+    ],
+    "brief": [
+      "Carbon Brief on the IPCC report (2022)",
+      "https://www.carbonbrief.org/in-depth-qa-the-ipccs-sixth-assessment-on-how-climate-change-impacts-the-world"
+    ],
+    "soil": [
+      "Rodrigues and others, PNAS (2013)",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC3549139"
+    ],
+    "sofo": [
+      "FAO and UNEP, State of the World’s Forests (2020)",
+      "https://www.unep.org/en/news-and-stories/press-release/un-report-worlds-forests-continue-shrink-urgent-action-needed"
+    ],
+    "trees": [
+      "IUCN tree assessment (2024), in Oryx",
+      "https://www.cambridge.org/core/journals/oryx/article/briefly/67E143CA60AAFBFF6A09D1D4E83EEEDB"
+    ],
+    "ipbes": [
+      "IPBES, Global Assessment (2019)",
+      "https://www.eurekalert.org/news-releases/911471"
+    ],
+    "lpi": [
+      "Living Planet Index 2026, explained by Our World in Data",
+      "https://ourworldindata.org/2026-lpi-update"
+    ],
+    "iucn": [
+      "IUCN Red List, July 2026",
+      "https://www.iucnredlist.org/"
+    ],
+    "fish": [
+      "FAO, world fish stocks (2025)",
+      "https://www.fao.org/about/fao-unoc-series/2025/fao-global-marine-fish-stock-assessment/en"
+    ],
+    "ozone": [
+      "World Meteorological Organization (2025)",
+      "https://wmo.int/media/news/small-and-short-lived-2025-ozone-hole-confirms-long-term-recovery-trend"
+    ],
+    "deaths": [
+      "World Meteorological Organization (2021)",
+      "https://wmo.int/media/press-release/weather-related-disasters-increase-over-past-50-years-causing-more-damage-fewer-deaths"
+    ],
+    "fra": [
+      "FAO, Forest Resources Assessment 2025",
+      "https://github.com/datasets/forest-area"
+    ],
+    "hunger": [
+      "FAO hunger estimates",
+      "https://github.com/datasets/undernourishment"
+    ]
+  },
+  "topics": {
+    "forests": {
+      "name": "Forests",
+      "past": {
+        "child": "Trees give animals homes and help keep the air clean. Since 1990 the world has lost a lot of forest. People cut trees to make farms and to use the wood.",
+        "teen": "The world has about {forest_lost} million hectares less forest than in 1990. Most is cleared for farming. Forests also grow back or get planted, so this is what is left after counting both.",
+        "adult": "Forest area fell from {forest_start} to {forest_end} million hectares between 1990 and {forest_year}. This is net change: clearing, minus regrowth and planting. Planted forest holds fewer kinds of life than old forest, so the net figure hides some of the loss."
+      },
+      "speed": {
+        "child": "Right now, forest the size of about {pitches} football pitches goes every minute.",
+        "teen": "Lately the net loss is about {net_loss} million hectares a year, or about {pitches} football pitches a minute. In the 1990s it was about twice as fast, but it has sped up again since 2020.",
+        "adult": "Net loss was {net_loss} million hectares a year in 2020–{forest_year}. That is less than in the 1990s ({net_loss_90s} million) but more than in 2015–2020 ({net_loss_before} million). It equals about {pitches} football pitches a minute."
+      },
+      "future": {
+        "child": "What happens next depends on people. Where forests are protected, many can grow back.",
+        "teen": "If warming reaches 2 °C, about 13% of land is expected to change from one type of nature to another, such as forest turning into grassland. At 1.5 °C it is about 4%.",
+        "adult": "About 4% of land is projected to shift from one ecosystem type to another at 1.5 °C of warming, and 13% at 2 °C (medium confidence). That adds to clearing by people, which is a choice and not a forecast."
+      },
+      "future_source": "sr15",
+      "life": [
+        {
+          "who": "tiny",
+          "simple": "Tiny living things in the soil change when trees are cut. The soil starts to look the same everywhere.",
+          "full": "When Amazon forest became pasture, each patch of soil held more kinds of bacteria, but the same kinds everywhere. Kinds found in only one area were lost, so the total variety fell.",
+          "source": "soil"
+        },
+        {
+          "who": "plants",
+          "simple": "About 1 in 3 kinds of tree is in danger.",
+          "full": "At least 16,425 of the 47,282 tree species checked are at risk of extinction.",
+          "source": "trees"
+        },
+        {
+          "who": "animals",
+          "simple": "Most kinds of frogs, birds and furry animals live in forests.",
+          "full": "Forests are home to 80% of amphibian species, 75% of birds and 68% of mammals.",
+          "source": "sofo"
+        },
+        {
+          "who": "people",
+          "simple": "Many families find food and firewood in forests.",
+          "full": "More than 90% of people in extreme poverty rely on forests for some of their food, firewood or income.",
+          "source": "sofo"
+        }
+      ],
+      "help": {
+        "child": "Use both sides of your paper. Plant a tree that belongs where you live, and look after it.",
+        "teen": "Look for paper and wood with a forest label. Find out what food or wood comes from cleared forest, and share what you learn.",
+        "adult": "Protecting old forest keeps more life than planting new trees. Buying products free of deforestation and backing local and Indigenous forest rights both help."
+      },
+      "past_source": "fra"
+    },
+    "heat": {
+      "name": "Heat",
+      "past": {
+        "child": "The Earth has a blanket of air. When we burn coal, oil and gas, the blanket gets thicker and keeps more heat in. So the Earth is getting warmer.",
+        "teen": "Burning coal, oil and gas adds carbon dioxide (CO₂), which traps heat. There is now about {co2_up}% more CO₂ in the air than in 1850, and the world is about {warming} °C warmer.",
+        "adult": "CO₂ rose from {co2_start} parts per million in 1850 to {co2_end} in {co2_year}. Human activity has warmed the world by about {warming} °C since 1850–1900."
+      },
+      "speed": {
+        "child": "It is warming faster than it used to.",
+        "teen": "People are warming the world by about {warm_rate} °C every ten years.",
+        "adult": "Over the last ten years, human-caused warming rose by about {warm_rate} °C. CO₂ grew by about {co2_rate} parts per million a year."
+      },
+      "future": {
+        "child": "If people burn less coal, oil and gas, the warming slows down. Every bit helps.",
+        "teen": "With the policies in place when scientists last checked, the world would warm by about 3.2 °C by 2100. Stronger action would make that smaller.",
+        "adult": "Policies in place in 2020 pointed to about 3.2 °C by 2100 (range 2.2 to 3.5, medium confidence). Later policies may have changed this."
+      },
+      "future_source": "syr",
+      "life": [
+        {
+          "who": "tiny",
+          "simple": "Soil is full of tiny life that helps plants grow. Heat makes that harder.",
+          "full": "Warming is expected to weaken soil health steadily, along with pollination, which many crops need.",
+          "source": "wg2"
+        },
+        {
+          "who": "insects",
+          "simple": "Bees and other insects lose some of the places where they can live.",
+          "full": "At 2 °C, 18% of the insect species studied would lose over half the area where the climate suits them. At 1.5 °C it is 6%.",
+          "source": "sr15"
+        },
+        {
+          "who": "animals",
+          "simple": "Many animals are moving to cooler places.",
+          "full": "About half of the species studied have moved towards the poles or up mountains.",
+          "source": "wg2"
+        },
+        {
+          "who": "people",
+          "simple": "Very hot days can make people ill. Shade, water and rest keep us safe.",
+          "full": "About 3.3 to 3.6 billion people live in conditions that make them highly vulnerable to climate change.",
+          "source": "syr"
+        }
+      ],
+      "help": {
+        "child": "Walk or cycle when it is safe. Turn off lights you don’t need.",
+        "teen": "The biggest cuts come from energy, transport and food. Find out where your school’s electricity comes from.",
+        "adult": "Clean electricity, better-insulated homes, fewer flights and less beef cut the most for many households. Public policy and industry shape a larger share."
+      }
+    },
+    "ice": {
+      "name": "Ice",
+      "past": {
+        "child": "The top of the world is covered in ice that floats on the sea. Each summer some of it melts. Now much more melts than when your parents were young.",
+        "teen": "Arctic sea ice at its summer low now covers about {ice_drop}% less area than in the 1980s. Glaciers and the great ice sheets are shrinking too.",
+        "adult": "The Arctic’s yearly low averaged {ice_then} million km² in the 1980s and {ice_now} million km² in the last ten years, a fall of about {ice_drop}%. Greenland and Antarctica have lost about {sheet_lost} billion tonnes since 2003. Closely measured glaciers have thinned by about {glacier} metres of water since 1956."
+      },
+      "speed": {
+        "child": "Every second, about {ice_pools} big swimming pools of ice melt into the sea.",
+        "teen": "Greenland and Antarctica together lose about {sheet_rate} billion tonnes a year. That is about {ice_tonnes} tonnes every second.",
+        "adult": "The two ice sheets lose about {sheet_rate} billion tonnes a year on average, or about {ice_tonnes} tonnes a second. The rate swings from year to year with the weather."
+      },
+      "future": {
+        "child": "If the world warms less, more ice stays.",
+        "teen": "At 1.5 °C of warming, the Arctic Ocean would have almost no ice in about one summer every 100 years. At 2 °C it would be at least one every 10 years.",
+        "adult": "An ice-free Arctic summer is projected about once a century at 1.5 °C and at least once a decade at 2 °C (high confidence). Ice sheets respond slowly, so they keep adding to sea level for centuries."
+      },
+      "future_source": "sr15",
+      "life": [
+        {
+          "who": "tiny",
+          "simple": "Tiny green plankton grow more in the Arctic when there is less ice. That changes who can eat and when.",
+          "full": "Plankton growth in the Arctic has risen by over 30% since 1998 as ice has shrunk. More is not simply better: the timing and place of food change too.",
+          "source": "polar"
+        },
+        {
+          "who": "animals",
+          "simple": "Polar bears and seals have less ice to rest and hunt on.",
+          "full": "Loss of Arctic sea ice is shrinking the living space of key species.",
+          "source": "srocc"
+        },
+        {
+          "who": "people",
+          "simple": "Some people live with ice and snow all around them. Their lives are changing.",
+          "full": "Around 700 million people live in high mountains or the Arctic, close to ice and snow that many rely on for water and food.",
+          "source": "srocc"
+        }
+      ],
+      "help": {
+        "child": "Ice melts because the Earth is warming. So saving energy helps the ice too.",
+        "teen": "Ice follows temperature. Anything that cuts greenhouse gases protects ice.",
+        "adult": "There is no separate fix for ice at a large scale. Cutting emissions decides how much is lost."
+      }
+    },
+    "oceans": {
+      "name": "Oceans",
+      "past": {
+        "child": "The sea is getting warmer and a little higher. Warm water takes up more room, and melting ice on land adds water.",
+        "teen": "The sea has risen about {sea_cm} cm since 1993. It has also soaked up a great deal of heat.",
+        "adult": "Satellites show global sea level up by {sea_cm} cm between 1993 and {sea_year}. Heat in the top 700 metres has risen in every decade since the 1960s. This file of satellite data ends in {sea_year}."
+      },
+      "speed": {
+        "child": "Each year the sea rises by about the thickness of two or three coins.",
+        "teen": "Lately the sea rises about {sea_rate} mm a year. That is faster than when satellites began measuring.",
+        "adult": "The rise averaged {sea_rate} mm a year over the last ten years of data, against {sea_rate_old} mm a year in the first ten."
+      },
+      "future": {
+        "child": "The sea will keep rising for a long time. How fast depends on what people do.",
+        "teen": "By 2100 the sea could be 26 to 77 cm higher than around 1995 if warming stays at 1.5 °C. At 2 °C, add about 10 cm.",
+        "adult": "Sea level is projected to rise 0.26 to 0.77 m by 2100 at 1.5 °C, compared with 1986–2005, and about 0.1 m more at 2 °C (medium confidence). It keeps rising after 2100."
+      },
+      "future_source": "sr15",
+      "life": [
+        {
+          "who": "tiny",
+          "simple": "Plankton are tiny floating living things. They make about half of the oxygen that green life makes.",
+          "full": "Plankton do about half of the world’s photosynthesis. Models suggest a small global fall in their growth this century, but scientists have low confidence in the amount.",
+          "source": "brief",
+          "source2": "plankton"
+        },
+        {
+          "who": "corals",
+          "simple": "Corals are tiny animals that build reefs. Hot water makes them sick.",
+          "full": "Coral reefs are projected to shrink by a further 70–90% at 1.5 °C of warming and by more than 99% at 2 °C.",
+          "source": "sr15"
+        },
+        {
+          "who": "fish",
+          "simple": "People catch some kinds of fish too fast. But about 2 in 3 groups of fish are still doing fine.",
+          "full": "FAO finds 35.5% of sea fish stocks overfished and 64.5% fished at a level that can last.",
+          "source": "fish"
+        },
+        {
+          "who": "people",
+          "simple": "Many people live by the sea. Towns are getting ready for higher water.",
+          "full": "Around 800 million people live on land less than 10 metres above the sea.",
+          "source": "srocc"
+        }
+      ],
+      "help": {
+        "child": "Take your rubbish home from the beach.",
+        "teen": "Choose fish from healthy stocks. A seafood guide for your country can help.",
+        "adult": "Where fishing is well managed, stocks recover. Support for that, for marine reserves and for emission cuts all matter."
+      }
+    },
+    "wildlife": {
+      "name": "Wildlife",
+      "past": {
+        "child": "Some kinds of animals and plants are getting rare. Scientists keep a list of who needs help. It is called the Red List.",
+        "teen": "Scientists have checked {assessed} kinds of animals, plants and fungi. About {threatened_pct}% are threatened with extinction. Some groups are in more trouble than others.",
+        "adult": "Of {assessed} species on the IUCN Red List, {threatened} are threatened. The chart shows only groups where nearly every known species has been checked. Most insects, fungi and sea life have not been, and for microbes no such list exists."
+      },
+      "speed": {
+        "child": "Some groups of animals are getting smaller and some are growing. Scientists count them to find out.",
+        "teen": "In the animal groups scientists count, sizes fell by 73% on average between 1970 and 2022. That does not mean 73% of animals are gone. About half of those groups were stable or growing.",
+        "adult": "The Living Planet Index shows an average fall of 73% in 35,803 monitored vertebrate populations, 1970 to 2022. It is an average of changes, not a share of animals lost: about half the populations were stable or growing. A few steep falls pull the average down."
+      },
+      "speed_source": "lpi",
+      "future": {
+        "child": "Many animals have come back when people helped them.",
+        "teen": "If the world warms by 2 °C, 3% to 18% of land species are likely to face a very high risk of extinction. At 1.5 °C it is 3% to 14%.",
+        "adult": "On land, 3–14% of species assessed face a very high risk of extinction at 1.5 °C, 3–18% at 2 °C and 3–29% at 3 °C."
+      },
+      "future_source": "wg2",
+      "life": [
+        {
+          "who": "tiny",
+          "simple": "Nobody has counted all the tiniest living things. We don’t know how they are doing.",
+          "full": "The Red List covers animals, plants and fungi. There is no world count of how microbes are faring, so we can’t say.",
+          "source": "iucn"
+        },
+        {
+          "who": "insects",
+          "simple": "There are so many insects that most have never been checked.",
+          "full": "A cautious estimate is that about 10% of insect species are threatened. Evidence is much thinner than for birds or mammals.",
+          "source": "ipbes"
+        },
+        {
+          "who": "animals",
+          "simple": "Frogs and toads need the most help.",
+          "full": "{amphibians}% of amphibians are threatened, against {mammals}% of mammals and {birds}% of birds.",
+          "source": "iucn"
+        },
+        {
+          "who": "people",
+          "simple": "We need nature for food, medicine and clean water.",
+          "full": "The biggest causes, in order, are changing land and sea use, hunting and fishing, climate change, pollution, and species moved to new places.",
+          "source": "ipbes"
+        }
+      ],
+      "help": {
+        "child": "Leave a wild corner for bugs. Watch birds and tell someone what you saw.",
+        "teen": "Join a wildlife count near you. Scientists use those records.",
+        "adult": "At the IPCC’s last count, less than 15% of land and 8% of the ocean was protected. Protecting places, and managing them well, is among the best-tested ways to help."
+      },
+      "past_source": "iucn"
+    },
+    "people": {
+      "name": "People",
+      "past": {
+        "child": "Farmers grow more food than ever. But some people still don’t get enough to eat. Helping them is a job for everyone.",
+        "teen": "About {hungry} million people did not get enough to eat in {hunger_year}. That is fewer than in 2002, but more than in {hunger_low_year}. War, prices and bad weather all play a part.",
+        "adult": "FAO estimates {hungry} million people were undernourished in {hunger_year}, down from {hunger_2002} million in 2002 but up from {hunger_low} million in {hunger_low_year}. Conflict, prices and weather all matter, and this chart can’t separate them."
+      },
+      "speed": {
+        "child": "Things got better for many years, then got harder, and now they are slowly getting better again.",
+        "teen": "The number fell by {hunger_fall} million from its recent high in {hunger_high_year}.",
+        "adult": "The number has fallen by {hunger_fall} million since the recent high in {hunger_high_year}. These are modelled estimates that FAO revises every year."
+      },
+      "future": {
+        "child": "Scientists don’t say people will disappear. They say life will be safer and easier if we look after the Earth.",
+        "teen": "None of the reports we use says people will die out. They do say life gets harder with more warming, most of all for people who have the least.",
+        "adult": "None of the assessments used here predicts that people will die out. They describe more hunger, heat illness, disease and loss of homes as warming grows, falling hardest on those with least. At 2 °C and above, food risks are greatest in Sub-Saharan Africa, South Asia, Central and South America and small islands."
+      },
+      "future_source": "wg2",
+      "life": [
+        {
+          "who": "tiny",
+          "simple": "Some germs are carried by mosquitoes, which like warm, wet places.",
+          "full": "Dengue is expected to spread, with longer seasons and a wider range. That could put billions more people at risk by 2100.",
+          "source": "wg2"
+        },
+        {
+          "who": "plants",
+          "simple": "Too much heat makes it harder for crops to grow.",
+          "full": "Yields of maize, rice and wheat are expected to fall less at 1.5 °C than at 2 °C.",
+          "source": "sr15"
+        },
+        {
+          "who": "people",
+          "simple": "Many people don’t have enough clean water for part of the year.",
+          "full": "About half the world’s people face severe water scarcity for at least part of the year. Climate is one of several causes.",
+          "source": "syr"
+        }
+      ],
+      "help": {
+        "child": "Try not to waste food. Share what you can.",
+        "teen": "Wasted food wastes land and water too. Plan meals and use leftovers.",
+        "adult": "Early warnings, drought-ready crops, safe water and fair access to food all save lives now, whatever the climate does."
+      },
+      "past_source": "hunger"
+    },
+    "better": {
+      "name": "What got better",
+      "past": {
+        "child": "People have fixed big problems before. The sky has a layer called ozone that protects us like sunscreen. We were damaging it. Countries agreed to stop, and now it is healing.",
+        "teen": "Not everything is getting worse. Forest loss is about half as fast as in the 1990s, though it has sped up again lately. The ozone layer is healing because countries banned the gases that harmed it.",
+        "adult": "Net forest loss fell from {net_loss_90s} million hectares a year in the 1990s to {net_loss} million in 2020–{forest_year}, although that is more than the {net_loss_before} million of 2015–2020. The ozone layer is on course to recover because nearly every country agreed to phase out the gases that damaged it."
+      },
+      "speed": {
+        "child": "Big changes take time. But they work when people work together.",
+        "teen": "Solar power became 85% cheaper between 2010 and 2019.",
+        "adult": "Between 2010 and 2019 the cost of solar power fell 85%, wind 55% and lithium batteries 85%."
+      },
+      "speed_source": "syr",
+      "future": {
+        "child": "When you are grown up, the ozone layer should be nearly healed.",
+        "teen": "The ozone layer should be back to its 1980 state by about 2040 over most of the world, and by about 2066 over Antarctica.",
+        "adult": "With current policies, ozone is expected to return to 1980 levels by about 2040 for most of the world, 2045 over the Arctic and 2066 over Antarctica."
+      },
+      "future_source": "ozone",
+      "life": [
+        {
+          "who": "fish",
+          "simple": "Where people fish carefully, fish come back.",
+          "full": "In the well-managed Northeast Pacific, over 90% of fish stocks are fished at a level that can last.",
+          "source": "fish"
+        },
+        {
+          "who": "people",
+          "simple": "Storm warnings save many lives.",
+          "full": "Weather disasters reported each year rose fivefold in 50 years, yet deaths fell almost threefold, thanks to better warnings.",
+          "source": "deaths"
+        }
+      ],
+      "help": {
+        "child": "Tell someone about a problem people solved. Good news helps us keep going.",
+        "teen": "Look up how the ozone agreement worked. What made countries say yes?",
+        "adult": "These gains came from rules, science and cooperation over decades. They are not proof that other problems will fix themselves."
+      },
+      "past_source": "fra"
+    }
+  },
+  "charts": {
+    "forest_area": {
+      "title": "Forest in the world",
+      "axis": "Million hectares",
+      "child": "Each dot is a year when countries counted their forests. The line goes down, so there is less forest."
+    },
+    "tree_loss": {
+      "title": "Tree cover lost each year",
+      "axis": "Million hectares a year",
+      "child": "A higher line means more trees were lost that year. Some of them grow back."
+    },
+    "warming": {
+      "title": "How much warmer the world is",
+      "axis": "°C above 1850–1900",
+      "child": "The line goes up. That means the world is getting warmer."
+    },
+    "co2": {
+      "title": "Carbon dioxide in the air",
+      "axis": "Parts per million",
+      "child": "This shows the gas that keeps heat in. There is more of it every year."
+    },
+    "sea_ice": {
+      "title": "Arctic sea ice at its summer low",
+      "axis": "Million km²",
+      "child": "Some years have more ice and some have less. Over time the line goes down."
+    },
+    "ice_sheets": {
+      "title": "Ice lost from Greenland and Antarctica",
+      "axis": "Billion tonnes, against 2003",
+      "child": "The line goes down because the ice is getting smaller."
+    },
+    "glaciers": {
+      "title": "Glaciers getting thinner",
+      "axis": "Metres of water, against 1956",
+      "child": "Glaciers are rivers of ice on mountains. They are getting thinner."
+    },
+    "sea_level": {
+      "title": "Sea level",
+      "axis": "Millimetres, against 1993",
+      "child": "The line goes up. The sea is a little higher than before."
+    },
+    "ocean_heat": {
+      "title": "Heat in the upper sea",
+      "axis": "10²² joules, against average",
+      "child": "The sea is holding more and more heat."
+    },
+    "hunger": {
+      "title": "People without enough to eat",
+      "axis": "Million people",
+      "child": "When the line goes down, fewer people are hungry. That is good."
+    }
+  },
+  "groups": {
+    "amphibians": "Amphibians",
+    "sharks": "Sharks and rays",
+    "conifers": "Conifers",
+    "mammals": "Mammals",
+    "reptiles": "Reptiles",
+    "birds": "Birds"
+  },
+  "who": {
+    "tiny": "Tiny life",
+    "plants": "Plants",
+    "insects": "Insects",
+    "corals": "Corals",
+    "fish": "Fish",
+    "animals": "Animals",
+    "people": "People"
+  },
+  "ui": {
+    "title": "Our planet",
+    "intro": {
+      "child": "The Earth is our home. Some things are changing. Pick one to find out what is happening and how people can help.",
+      "teen": "People are changing the Earth in several ways at once. Pick one to see what has happened, how fast, what may come next, and who feels it.",
+      "adult": "Pick one change to see its record, its current speed, what assessments project, and what it means for life from microbes to people."
+    },
+    "past": "What has happened",
+    "speed": "How fast",
+    "future": "What may come",
+    "life": "Who feels it, from tiny to large",
+    "help": "What helps",
+    "threat_title": "Out of every 100 kinds, how many are in danger?",
+    "threat_line": "{n} in 100 {group}",
+    "levels_title": "What if the world warms more?",
+    "levels_intro": {
+      "child": "Move between the buttons. Each dot is one kind of living thing out of 100. The bright dots would lose most of the places where they can live.",
+      "teen": "Choose a level of warming. The bright dots show how many species in 100 would lose more than half of the area where the climate suits them.",
+      "adult": "Share of species projected to lose over half their climatically suitable range by 2100, from a study of 105,000 species. Losing range is not the same as extinction, and other pressures are not included."
+    },
+    "levels_now": "People have warmed the world by about {warming} °C so far.",
+    "levels_button": "{v} °C warmer",
+    "levels_kinds": {
+      "insects": "Insects",
+      "plants": "Plants",
+      "vertebrates": "Animals with a backbone"
+    },
+    "sources": "Where this comes from",
+    "records": "Charts use the latest files listed on the sources page.",
+    "english": "This page is in English for now. Translations will follow once the wording is agreed.",
+    "worry": {
+      "child": "If this makes you feel sad or worried, talk to a grown-up you trust. Many people are working to help.",
+      "teen": "It’s normal to feel worried about this. Talking about it and doing something small both help."
+    },
+    "missing": "These records have not been fetched yet."
+  },
+  "levels": {
+    "1.5": {
+      "insects": 6,
+      "plants": 8,
+      "vertebrates": 4
+    },
+    "2": {
+      "insects": 18,
+      "plants": 16,
+      "vertebrates": 8
+    },
+    "3.2": {
+      "insects": 49,
+      "plants": 44,
+      "vertebrates": 26
+    }
+  }
+}

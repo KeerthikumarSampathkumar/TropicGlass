@@ -11,7 +11,7 @@ import { picture, shareButtons } from '../share';
 import type { Place } from '../place';
 import { ahead } from './ahead';
 import { land as landAndWater } from './land';
-import { missing } from './shared';
+import { missing, simply } from './shared';
 
 const EVENTS: EventPhase[] = ['el_nino', 'la_nina'];
 const clear = (r: Result): boolean => r.status === 'signal' || r.status === 'signal_unchecked';
@@ -120,7 +120,7 @@ function seasons(file: CityFile, v: Variable): HTMLElement {
   const start = rows.reduce((best, r, i) => (score(r) > score(rows[best]!) ? i : best), 0);
   choose(rows[start]!, buttons[start]!);
   const edge = (n: number) => signed(n, digits(v)) + unit(v);
-  return h('section', {}, h('h2', {}, t('seasons_title')), h('p', {}, t(`seasons_intro_${v}`), ' ', t('seasons_pick')),
+  return h('section', {}, h('h2', {}, t('seasons_title')), simply('seasons'), h('p', {}, t(`seasons_intro_${v}`), ' ', t('seasons_pick')),
     h('p', { class: 'keys' }, h('span', { class: 'key warm' }, t('el_nino')), h('span', { class: 'key cool' }, t('la_nina'))),
     h('div', { class: 'forest' },
       h('div', { class: 'row scale', 'aria-hidden': 'true' }, h('span'),
@@ -133,7 +133,7 @@ function emissions(e: NonNullable<CityFile['emissions']>): HTMLElement {
   const rows = Object.entries(e.sectors).filter(([, v]) => v > 0);
   const top = Math.max(...rows.map(([, v]) => v));
   const name = (k: string) => { const key = `em_${k}`; return key in en ? t(key as Key) : k; };
-  return h('section', {}, h('h2', {}, t('em_title')),
+  return h('section', {}, h('h2', {}, t('em_title')), simply('emissions'),
     h('p', { class: 'lede' }, t('em_line', { v: num(e.total / 1e6, 1), year: e.year, area: e.area.name.replace(/ Urban Area$/, '') })),
     h('ul', { class: 'ranges amounts' }, ...rows.map(([k, v]) => h('li', {}, h('span', { class: 'name' }, name(k)),
       h('span', { class: 'amount', 'aria-hidden': 'true' }, h('span', { style: `width:${(100 * v) / top}%` })),
@@ -143,7 +143,7 @@ function emissions(e: NonNullable<CityFile['emissions']>): HTMLElement {
 }
 
 function trend(tr: Trend, v: Variable): HTMLElement {
-  const out = h('section', {}, h('h2', {}, t('trend_title')));
+  const out = h('section', {}, h('h2', {}, t('trend_title')), simply('trend'));
   const u = v === 'rain' ? ' mm' : ' °C';
   const d = v === 'rain' ? 0 : 2;
   const line: [number, number][] = [];
@@ -182,7 +182,7 @@ function stationLinks(links: NonNullable<Station['links']>): string {
 }
 
 function station(s: Station | null | undefined, fetched: boolean, nasa: [number, number][], v: Variable): HTMLElement {
-  const out = h('section', {}, h('h2', {}, t('station_title')));
+  const out = h('section', { class: 'adv' }, h('h2', {}, t('station_title')));
   if (!s) return out.append(h('p', {}, t(fetched ? 'station_none' : 'station_missing'))), out;
   const d = v === 'rain' ? 0 : 1;
   const [u, fine] = v === 'rain' ? [' mm', 0] : [' °C', 2];
@@ -206,7 +206,7 @@ function station(s: Station | null | undefined, fetched: boolean, nasa: [number,
 }
 
 function patterns(list: Pattern[], v: Variable): HTMLElement {
-  const out = h('section', {}, h('h2', {}, t('patterns_title')), h('p', {}, t('patterns_intro')));
+  const out = h('section', { class: 'adv' }, h('h2', {}, t('patterns_title')), h('p', {}, t('patterns_intro')));
   if (!list.length) return out.append(h('p', {}, t('patterns_missing'))), out;
   const others = list.filter((p) => p.index !== 'roni_given_dmi' && p.status === 'signal');
   out.append(others.length
@@ -262,7 +262,7 @@ export function render(file: CityFile, where: Place, notice: HTMLElement | null 
       notice,
       shareButtons(file.live ? place.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-') : place.id, () => picture(place.name, land, findings(place.name, now, file[now].seasons).head, file[now].seasons, now))), disc),
   body, landAndWater(where),
-  h('section', {}, h('h2', {}, t('about_data')),
+  h('section', { class: 'adv' }, h('h2', {}, t('about_data')),
     h('p', {}, t('city_context', { start: years[0]?.[0] ?? '–', end: monthYear(file.power.data_through), city: place.name }), ' ', t('gridded_note'),
       up !== null && up !== undefined && ` ${t('elevation_note', { m: num(up, 0) })}`),
     !!file.rain.removed?.length && h('p', {}, t(file.live ? 'nasa_removed_live' : 'nasa_removed', { n: file.rain.removed.length, months: file.rain.removed.map(monthYear).join(', ') })),

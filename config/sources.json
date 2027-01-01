@@ -80,5 +80,59 @@
     "name": "Tree cover loss by country (University of Maryland and Global Forest Watch, through DataHub)",
     "terms": "CC BY 4.0",
     "terms_url": "https://github.com/datasets/tree-cover-loss"
+  },
+  "sea_ice": {
+    "url": "https://raw.githubusercontent.com/datasets/sea-ice-extent/main/data/annual-extremes.csv",
+    "name": "Arctic sea ice (US National Snow and Ice Data Center)",
+    "terms": "Public domain; credit asked for",
+    "terms_url": "https://github.com/datasets/sea-ice-extent"
+  },
+  "ice_sheets": {
+    "url": "https://raw.githubusercontent.com/datasets/ice-sheet-mass/main/data/ice-sheet-mass.csv",
+    "name": "Greenland and Antarctic ice (GFZ and Alfred Wegener Institute, GravIS)",
+    "terms": "CC BY 4.0",
+    "terms_url": "https://github.com/datasets/ice-sheet-mass"
+  },
+  "glaciers": {
+    "url": "https://raw.githubusercontent.com/datasets/glacier-mass-balance/main/data/reference-glaciers-annual.csv",
+    "name": "Reference glaciers (World Glacier Monitoring Service)",
+    "terms": "Open access with citation",
+    "terms_url": "https://github.com/datasets/glacier-mass-balance"
+  },
+  "sea_level": {
+    "url": "https://raw.githubusercontent.com/datasets/sea-level-rise/main/data/satellite-gmsl-annual.csv",
+    "name": "Sea level from satellites (NOAA)",
+    "terms": "Public domain",
+    "terms_url": "https://github.com/datasets/sea-level-rise"
+  },
+  "ocean_heat": {
+    "url": "https://raw.githubusercontent.com/datasets/ocean-heat-content/main/data/ocean-heat-content-annual.csv",
+    "name": "Heat in the sea (NOAA NCEI)",
+    "terms": "Public domain",
+    "terms_url": "https://github.com/datasets/ocean-heat-content"
+  },
+  "forest_area": {
+    "url": "https://raw.githubusercontent.com/datasets/forest-area/main/data/forest-area-regions.csv",
+    "name": "World forest area (FAO Forest Resources Assessment 2025)",
+    "terms": "FAO database terms",
+    "terms_url": "https://github.com/datasets/forest-area"
+  },
+  "tree_loss": {
+    "url": "https://raw.githubusercontent.com/datasets/tree-cover-loss/main/data/global.csv",
+    "name": "World tree cover loss (University of Maryland and Global Forest Watch)",
+    "terms": "CC BY 4.0",
+    "terms_url": "https://github.com/datasets/tree-cover-loss"
+  },
+  "hunger": {
+    "url": "https://raw.githubusercontent.com/datasets/undernourishment/main/data/undernourishment-regions.csv",
+    "name": "People without enough to eat (FAO)",
+    "terms": "CC BY 4.0",
+    "terms_url": "https://github.com/datasets/undernourishment"
+  },
+  "red_list": {
+    "url": "https://raw.githubusercontent.com/datasets/threatened-species/main/data/threatened-species.csv",
+    "name": "Threatened species (IUCN Red List, through GBIF)",
+    "terms": "CC BY 4.0",
+    "terms_url": "https://github.com/datasets/threatened-species"
   }
 }

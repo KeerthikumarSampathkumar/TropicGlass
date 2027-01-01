@@ -3,7 +3,7 @@ import { load, type Estimate, type GlobalFile } from '../data';
 import { dataTable, h, link } from '../dom';
 import { num, range, signed } from '../format';
 import { t, type Key } from '../i18n';
-import { missing } from './shared';
+import { missing, simply } from './shared';
 
 function bars(items: { name: string; e: Estimate }[], digits: number): HTMLElement {
   const limit: [number, number] = [Math.min(0, ...items.map((i) => i.e.low)), Math.max(...items.map((i) => i.e.high))];
@@ -33,7 +33,7 @@ export async function global(): Promise<HTMLElement> {
   return h('div', {},
     h('section', { class: 'now' }, h('h1', {}, t('global_title')),
       h('p', { class: 'lede' }, t('global_lede', { year, best: num(a.best, 2), low: num(a.low, 1), high: num(a.high, 1) })), h('p', {}, t('global_source'))),
-    h('section', {}, h('h2', {}, t('global_chart')),
+    h('section', {}, h('h2', {}, t('global_chart')), simply('global'),
       lines(t('global_chart_label'), t('global_axis'), [
         { name: t('observed'), points: g.observed, colour: '--mute', width: 1.5 },
         { name: t('human'), points: g.human, colour: '--warm', width: 3 }], 2),

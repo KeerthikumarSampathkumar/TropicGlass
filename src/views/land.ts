@@ -5,6 +5,7 @@ import { num, range, signed } from '../format';
 import { t } from '../i18n';
 import { cellAt, type Place } from '../place';
 import * as S from '../stats';
+import { simply } from './shared';
 
 interface Water { data_through: string; radius_km: number; years: number[]; cells: number[]; cm: (number | null)[][] }
 interface Forest { start: number; countries: Record<string, Record<'loss' | 'fire' | 'primary', (number | null)[]>> }
@@ -14,7 +15,7 @@ const yearly = (start: number, a: (number | null)[]): Years => a.flatMap((v, i):
 const average = (a: Years, from: number, to: number) => { const v = a.filter(([y]) => y >= from && y <= to).map(([, x]) => x); return v.length ? S.mean(v) : 0; };
 
 function water(w: Water, p: Place): HTMLElement {
-  const out = h('section', {}, h('h2', {}, t('water_title')));
+  const out = h('section', {}, h('h2', {}, t('water_title')), simply('water'));
   const at = cellAt(w.cells, p);
   if (at === null) return out.append(h('p', {}, t('water_none'))), out;
   const years = yearly(w.years[0]!, w.cm[at]!);
@@ -40,7 +41,7 @@ function forest(f: Forest, p: Place): HTMLElement | null {
   const [loss, primary] = [yearly(f.start, c.loss), yearly(f.start, c.primary).filter(([y]) => y > f.start)];
   const last = loss.at(-1)![0];
   const country = new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'region' }).of(p.country_code) ?? p.country_code;
-  const out = h('section', {}, h('h2', {}, t('forest_title', { country })));
+  const out = h('section', {}, h('h2', {}, t('forest_title', { country })), simply('forest'));
   const source = h('p', { class: 'soft small' }, t('forest_source'), ' ', link('https://github.com/datasets/tree-cover-loss', 'DataHub'), '.');
   if (Math.max(...loss.map(([, x]) => x)) < 100) return out.append(h('p', {}, t('forest_tiny')), source), out;
   const old = primary.some(([, x]) => x >= 50);

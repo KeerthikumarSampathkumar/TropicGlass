@@ -3,6 +3,8 @@ import type { Variable } from '../data';
 import { dataTable, h, link } from '../dom';
 import { monthYear, num, range, signed, unit } from '../format';
 import { lang, t, type Key } from '../i18n';
+import { age } from '../age';
+import { simply } from './shared';
 import { Busy, cellAt, days, lean, months, regionOf, weeks, type Day, type Month, type Place, type Projections, type Scenario, type TrackRecord, type Week } from '../place';
 
 const day = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, { timeZone: 'UTC', ...o }).format(new Date(`${iso}T00:00Z`));
@@ -46,7 +48,7 @@ function monthly(m: Month[], v: Variable): HTMLElement[] {
 
 /** How often past runs of the same model were right here. Shows nothing if the scores are not there yet. */
 function trackRecord(p: Place, v: Variable): HTMLElement {
-  const box = h('div', { class: 'record' });
+  const box = h('div', { class: 'record adv' });
   void once('record', () => fetch(`${import.meta.env.BASE_URL}track-record.json`).then((r) => (r.ok ? (r.json() as Promise<TrackRecord>) : null)).catch(() => null)).then((d) => {
     const at = d && cellAt(d.cells, p);
     if (!d || at === null) return;
@@ -102,10 +104,10 @@ export function ahead(p: Place, v: Variable): HTMLElement {
       box.replaceChildren(h('p', {}, t(e instanceof Busy ? 'place_busy' : 'ahead_failed'), ' ', h('button', { type: 'button', class: 'plain', onClick: () => { box.replaceChildren(h('p', { class: 'soft' }, t('loading'))); run(); } }, t('try_again'))));
     });
     run();
-    return h('details', { class: 'part', open }, h('summary', {}, t(title)), box);
+    return h('details', { class: 'part', open: open && (age !== 'child' || title === 'ahead_days_title') }, h('summary', {}, t(title)), box);
   };
   const empty = <T>(x: T[], draw: () => HTMLElement[]) => (x.length ? draw() : [h('p', {}, t('ahead_failed'))]);
-  return h('section', { class: 'ahead' }, h('h2', {}, t('ahead_title')), h('p', {}, t('ahead_intro')),
+  return h('section', { class: 'ahead' }, h('h2', {}, t('ahead_title')), simply('ahead'), h('p', {}, t('ahead_intro')),
     part(`days ${at}`, 'ahead_days_title', () => days(p), (x) => empty(x, () => [daily(x), h('p', { class: 'note' }, t('ahead_days_note'))])),
     part(`weeks ${at}`, 'ahead_weeks_title', () => weeks(p), (x) => empty(x, () => [weekly(x, v), h('p', { class: 'note' }, t(`ahead_weeks_note_${v}`))]), false),
     part(`months ${at}`, 'ahead_months_title', () => months(p), (x) => empty(x, () => [...monthly(x, v), trackRecord(p, v), h('p', { class: 'note' }, t('ahead_months_note')),

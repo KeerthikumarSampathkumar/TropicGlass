@@ -37,6 +37,8 @@ Checked on 31 December 2026. None of these organisations has endorsed this proje
 
 **Tree cover loss (CC BY 4.0):** Hansen, M. C., et al. (2013), High-Resolution Global Maps of 21st-Century Forest Cover Change (Hansen/UMD/Google/USGS/NASA), through Global Forest Watch and [DataHub](https://github.com/datasets/tree-cover-loss).
 
+**World records for Our planet**, all through [DataHub](https://github.com/datasets): Arctic sea ice, NSIDC Sea Ice Index v4. Ice sheets, GFZ and AWI GravIS, https://doi.org/10.5880/GFZ.GRAVIS_06_L3_ICE (CC BY 4.0). Glaciers, WGMS (2026), Fluctuations of Glaciers Database, https://doi.org/10.5904/wgms-fog-2026-02-10. Sea level and ocean heat, NOAA. Forest area, FAO Global Forest Resources Assessment 2025. Hunger, FAO (2026), FAOSTAT Suite of Food Security Indicators (CC BY 4.0). Threatened species, IUCN Red List through GBIF (CC BY 4.0). Changed here: yearly values picked or averaged. None of these organisations endorses this site. Sources for statements in the text are in `src/planet.json`.
+
 **Place names (CC BY 4.0):** [GeoNames](https://www.geonames.org), through Open-Meteo.
 
 **Indicators of Global Climate Change:** Forster, P. M., et al. (2026). Indicators of Global Climate Change 2025. Earth System Science Data, 18, 3889–3933. https://doi.org/10.5194/essd-18-3889-2026. Data: Smith, C., et al., https://doi.org/10.5281/zenodo.20499280.

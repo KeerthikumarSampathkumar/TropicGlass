@@ -43,6 +43,7 @@ npm run build
 |---|---|
 | `config/cities.json` | The cities. [Add yours](CONTRIBUTING.md). |
 | `src/place.ts`, `src/analyse.ts` | Any place on Earth: lookup, records and forecasts fetched in the reader's browser, with the same tests as the pipeline |
+| `src/planet.json`, `src/age.ts` | The Our planet page's text and sources, and the three reading levels |
 | `public/projections.json` | IPCC regional projections, made once by `scripts/build_projections.py` |
 | `config/sources.json` | Data addresses and terms |
 | `pipeline/` | Fetching and calculations |

@@ -147,3 +147,27 @@ def test_observed_months_line_up(tmp_path):
     got = tr.observed(store)
     assert got.shape[1] == 24 * 12 + 5 and np.allclose(got[0, :, 0], np.arange(got.shape[1]))
     assert np.allclose(tr.line_up(got[0])[1, 2, 0, 0], 12 + 3)  # April 1994
+
+
+def test_world_records_are_picked_and_checked():
+    from pipeline.sources import planet
+    ice = "year,hemisphere,min_extent_mkm2,min_date\n" + "".join(f"{y},north,{6 - 0.02 * (y - 1979)},{y}-09-12\n{y},south,2,{y}-02-20\n" for y in range(1979, 2027)) + "2027,north,13.9,2027-01-08\n"
+    d, last = planet.sea_ice(ice)
+    assert last == "2026" and len(d) == 48  # a year whose September has not come yet is left out
+    with pytest.raises(BadData):
+        planet.sea_ice(ice.replace("5.0,2029", "x").replace("north,6.0", "north,60"))
+    sheets = "date,greenland_gt,antarctica_gt\n" + "".join(f"{y}-{m:02d}-15,{-200 * (y - 2003)},{-100 * (y - 2003)}\n" for y in range(2002, 2027) for m in range(1, 13) if (y, m) >= (2002, 6) and not (y == 2017 and m > 5))
+    d, _ = planet.ice_sheets(sheets)
+    assert d[0] == [2003, 0] and d[-1] == [2026, -6900] and 2017 not in dict(d)
+    with pytest.raises(BadData):
+        planet.hunger("area,year\nWorld,2000\n")
+
+
+def test_red_list_share_leaves_out_the_little_known():
+    from pipeline.sources import planet
+    rows = ["class_name,category,infra_rank"]
+    for c in ("AMPHIBIA", "MAMMALIA", "AVES", "REPTILIA", "CHONDRICHTHYES", "PINOPSIDA"):
+        rows += [f"{c},CR,"] * 40 + [f"{c},LC,"] * 60 + [f"{c},DD,"] * 50 + [f"{c},EX,"] * 10 + [f"{c},CR,subsp."] * 99
+    rows += ["INSECTA,EN,"] * 45_000 + ["INSECTA,LC,"] * 110_000
+    d, _ = planet.red_list("\n".join(rows))
+    assert all(g == dict(judged=100, percent=40) for g in d["groups"].values()) and d["assessed"] == 155_960

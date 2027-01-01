@@ -24,7 +24,7 @@ export const link = (href: string, text: string) => h('a', { href }, text);
 
 /** Every chart has its numbers available as a table. */
 export function dataTable(summary: string, head: string[], rows: (string | number)[][]): HTMLElement {
-  return h('details', { class: 'table' }, h('summary', {}, summary),
+  return h('details', { class: 'table adv' }, h('summary', {}, summary),
     h('div', { class: 'scroll', tabindex: 0 },
       h('table', {},
         h('thead', {}, h('tr', {}, ...head.map((c) => h('th', { scope: 'col' }, c)))),
