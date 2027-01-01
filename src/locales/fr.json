@@ -276,5 +276,6 @@
   "station_links": "Testés seuls, les relevés de la station montrent un lien clair avec El Niño ou La Niña pour {n} trimestres sur {m} : {seasons}.",
   "station_links_none": "Testés seuls, les relevés de la station ne montrent pas de lien clair avec El Niño ou La Niña sur les {m} trimestres que nous avons pu tester.",
   "calibrated_station": "Les températures de la NASA sont décalées de {v} °C pour correspondre à la moyenne de la station voisine. Cela ne corrige que le niveau. Les tendances et les comparaisons ne changent pas.",
-  "calibrated_era5": "Les températures de la NASA sont décalées de {v} °C pour correspondre à la moyenne d'ERA5, faute de station adaptée. Cela ne corrige que le niveau. Les tendances et les comparaisons ne changent pas."
+  "calibrated_era5": "Les températures de la NASA sont décalées de {v} °C pour correspondre à la moyenne d'ERA5, faute de station adaptée. Cela ne corrige que le niveau. Les tendances et les comparaisons ne changent pas.",
+  "nasa_removed": "Mois de pluie de la NASA écartés comme erreurs, car très au-dessus d'ERA5, de CHIRPS et de la valeur habituelle de la NASA elle-même : {n} ({months})."
 }

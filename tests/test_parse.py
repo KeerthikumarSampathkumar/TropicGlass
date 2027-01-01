@@ -97,3 +97,13 @@ def test_era5_leaves_out_months_with_missing_days():
 def test_igcc_reports_a_changed_layout():
     with pytest.raises(BadData):
         igcc.parse({k: "a,b\n1,2\n" for k in igcc.FILES})
+
+
+def test_power_leaves_out_one_absurd_month_but_refuses_many():
+    p = payload()
+    rain = {f"2019{m:02d}": 2.0 for m in range(1, 13)} | {"201907": 412.0}
+    p["properties"]["parameter"]["PRECTOTCORR"] = rain
+    assert "2019-07" not in power.parse(p)[0]["rain"] and len(power.parse(p)[0]["rain"]) == 11
+    p["properties"]["parameter"]["PRECTOTCORR"] = {k: 412.0 for k in rain}
+    with pytest.raises(BadData):
+        power.parse(p)

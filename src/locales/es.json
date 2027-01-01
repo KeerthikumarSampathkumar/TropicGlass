@@ -276,5 +276,6 @@
   "station_links": "Analizado por separado, el registro de la estación muestra una relación clara con El Niño o La Niña en {n} de {m} trimestres: {seasons}.",
   "station_links_none": "Analizado por separado, el registro de la estación no muestra una relación clara con El Niño o La Niña en los {m} trimestres que pudimos probar.",
   "calibrated_station": "Las temperaturas de la NASA se han desplazado {v} °C para igualar la media de la estación cercana. Esto corrige solo el nivel. Las tendencias y comparaciones no cambian.",
-  "calibrated_era5": "Las temperaturas de la NASA se han desplazado {v} °C para igualar la media de ERA5, porque no hay una estación adecuada. Esto corrige solo el nivel. Las tendencias y comparaciones no cambian."
+  "calibrated_era5": "Las temperaturas de la NASA se han desplazado {v} °C para igualar la media de ERA5, porque no hay una estación adecuada. Esto corrige solo el nivel. Las tendencias y comparaciones no cambian.",
+  "nasa_removed": "Meses de lluvia de la NASA excluidos como errores, porque superaban con mucho a ERA5, a CHIRPS y al valor habitual de la propia NASA: {n} ({months})."
 }

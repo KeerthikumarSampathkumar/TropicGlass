@@ -26,6 +26,7 @@ ALL = ("roni", "oni", "dmi", "nao", "sam", "igcc", "power", "era5", "ghcn", "chi
 # The first release of refresh.yml named every source it knew. Treat that list as "all",
 # so sources added since are fetched without editing the workflow.
 FIRST_RELEASE = {"roni", "oni", "dmi", "nao", "sam", "igcc", "power", "era5"}
+REVISED = 6  # months
 PER_CITY = ("power", "era5", "ghcn", "trace")
 FAILURES = (requests.RequestException, BadData, ValueError, KeyError)
 
@@ -66,13 +67,17 @@ def fetch_power(src, cities, paths, report, pause=1.0) -> None:
         path = paths.raw / "power" / f"{city['id']}.json"
         try:
             old = read(path)
-            data, through, details = power.fetch(src["url"], city)
+            try:
+                data, through, details = power.fetch(src["url"], city)
+            except BadData:  # now and then one answer comes back garbled, so ask once more
+                time.sleep(pause * 5)
+                data, through, details = power.fetch(src["url"], city)
             if old and (old["lat"], old["lon"]) != (city["lat"], city["lon"]):
                 path.unlink()  # the city moved, so the old series is for another place
             save_fetch(path, source="power", url=src["url"], data_through=through, data=data,
                        lat=city["lat"], lon=city["lon"], details=details)
         except FAILURES as e:
-            failed.append(f"{city['name']} ({type(e).__name__})")
+            failed.append(f"{city['name']} ({type(e).__name__}: {str(e)[:80]})")
             if len(failed) == i + 1 >= 3:
                 report.note("power", f"stopped after 3 failures in a row: {e}")
                 return
@@ -81,30 +86,38 @@ def fetch_power(src, cities, paths, report, pause=1.0) -> None:
 
 
 def fetch_era5(src, cities, paths, report, limit: int, pause=20.0) -> None:
-    """Long requests count many times against Open-Meteo's free limits, so take a
-    few cities per run, and skip those already complete."""
-    todo = []
+    """Long requests count many times against Open-Meteo's free limits. So a city we
+    already have gets only its newest months, and new cities come a few per run."""
+    short, full = [], []
     for city in cities:
         p, e = (read(paths.raw / k / f"{city['id']}.json") for k in ("power", "era5"))
         same_place = e and (e["lat"], e["lon"]) == (city["lat"], city["lon"])
-        if p and not (same_place and e["data_through"] >= p["data_through"]):
-            todo.append((city, int(p["data_through"][:4])))
-    for city, end in todo[:limit]:
+        if not p or (same_place and e["data_through"] >= p["data_through"]):
+            continue
+        (short if same_place else full).append((city, int(p["data_through"][:4]), e if same_place else None))
+    for city, end, old in short + full[:limit]:
         path = paths.raw / "era5" / f"{city['id']}.json"
         try:
-            data, through = era5.fetch(src["url"], city, end)
-            old = read(path)
-            if old and (old["lat"], old["lon"]) != (city["lat"], city["lon"]):
-                path.unlink()
+            if old:
+                # Start six months back, because ERA5 revises its latest months.
+                n = int(old["data_through"][:4]) * 12 + int(old["data_through"][5:]) - 1 - REVISED
+                start = f"{n // 12}-{n % 12 + 1:02d}"
+                new, _ = era5.fetch(src["url"], city, end, start)
+                data = {v: {m: x for m, x in old["data"][v].items() if m < start} | new[v] for v in new}
+                through = min(max(d) for d in data.values())
+            else:
+                data, through = era5.fetch(src["url"], city, end)
+                if path.exists():
+                    path.unlink()  # the city moved
             save_fetch(path, source="era5", url=src["url"], data_through=through, data=data,
                        lat=city["lat"], lon=city["lon"])
         except FAILURES as e:
             report.note("era5", e)  # most likely the rate limit: stop and carry on next run
             return
-        time.sleep(pause)
+        time.sleep(min(pause, 2) if old else pause)
     report.note("era5")
-    if len(todo) > limit:
-        print(f"ERA5: {len(todo) - limit} cities still to fetch. Run again tomorrow.")
+    if len(full) > limit:
+        print(f"ERA5: {len(full) - limit} cities still to fetch. Run again tomorrow.")
 
 
 def fetch_ghcn(src, cities, paths, report) -> None:
@@ -233,7 +246,8 @@ def build(cities: list[dict], paths: Paths, sources: dict, report: Report, demo:
         counts["chirps"] += bool(rain3)
         counts["trace"] += bool(x)
         result = analyse_city(city, p["data"], e and e["data"], rows, index_data, volcano, g and g["data"], rain3)
-        globe.append(globe_entry(city, p["data"], result))
+        clean = {m: v for m, v in p["data"]["rain"].items() if m not in result["rain"]["removed"]}
+        globe.append(globe_entry(city, dict(p["data"], rain=clean), result))
         write(pub / "cities" / f"{city['id']}.json", round_floats(dict(
             schema_version=SCHEMA_VERSION, **flag, power=dict(meta(p), **p.get("details", {})), era5=meta(e), ghcn=meta(g), chirps=meta(raw["chirps"]) if rain3 else None,
             emissions=x and dict(meta(x), **x["data"]),

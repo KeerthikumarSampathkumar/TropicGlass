@@ -9,6 +9,8 @@ from .. import http
 from ..store import BadData
 
 START = 1981
+MAX_RAIN = 200  # mm a day, over a whole month
+MAX_ABSURD = 6  # months
 
 
 def parse(payload: dict) -> tuple[dict, str, dict]:
@@ -36,8 +38,12 @@ def parse(payload: dict) -> tuple[dict, str, dict]:
         }
     if not data["temp"] or not data["rain"]:
         raise BadData("NASA POWER: no usable months")
-    if any(abs(v) > 70 for v in data["temp"].values()) or any(not 0 <= v < 200 for v in data["rain"].values()):
-        raise BadData("NASA POWER: implausible value")
+    # One absurd month is left out. Many mean the answer as a whole cannot be trusted.
+    absurd = [m for m, v in data["rain"].items() if not 0 <= v < MAX_RAIN]
+    if any(abs(v) > 70 for v in data["temp"].values()) or len(absurd) > MAX_ABSURD:
+        raise BadData(f"NASA POWER: implausible values, such as rain in {absurd[:3]}")
+    for m in absurd:
+        del data["rain"][m]
     details = {
         "api_version": payload["header"].get("api", {}).get("version"),
         "cell_elevation_m": coords[2] if len(coords) > 2 else None,

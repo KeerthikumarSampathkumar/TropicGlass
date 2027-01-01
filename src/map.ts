@@ -5,7 +5,7 @@ import land from 'world-atlas/land-110m.json';
 import { colour, strength, type Scale } from './colour';
 import type { City } from './data';
 import { h } from './dom';
-import { country } from './format';
+import { country, signed } from './format';
 import { t } from './i18n';
 
 export interface Dot { city: City; value: number | null; solid: boolean; text: string }
@@ -85,7 +85,7 @@ export function globe(onPick: (c: City) => void): { el: HTMLElement; show: (s: S
     line(LAND, 'rgb(190 230 225 / .35)', 0.7);
     if (scene.roni !== null && geoDistance([-145, 0], [lon, lat]) < 1.05) {
       const p = projection([-145, -9]);
-      if (p) label(`${t('box_name')} ${scene.roni > 0 ? '+' : ''}${scene.roni.toFixed(1).replace('-', '−')} °C`, p[0], p[1], 'center', false);
+      if (p) label(`${t('box_name')} ${signed(scene.roni, 1)} °C`, p[0], p[1], 'center', false);
     }
     // Small first, so strong departures sit on top.
     const front = scene.dots.filter((d) => inFront(d.city)).sort((a, b) => radius(a) - radius(b));

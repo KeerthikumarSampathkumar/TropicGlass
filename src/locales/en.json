@@ -176,7 +176,7 @@
   "m_compare_h": "Comparing years",
   "m_compare": "We ask two things of each season. First, does it move with the strength of El Niño and La Niña across all years? We use a rank correlation with the trend removed. Second, how do El Niño (or La Niña) years differ from neutral years on average? That needs at least 8 of each, and shuffles the years 9,999 times to see how often chance gives a gap as large. That makes up to 36 tests per city for each variable, so we correct for luck (Benjamini–Hochberg, 3%). On random data, about 1 city in 20 still gets a false flag.",
   "m_checks_h": "Extra checks",
-  "m_checks": "A result that passes is tested further. First, without 1983 and 1991–1993, when haze from El Chichón and Pinatubo cooled the planet while El Niño was also around. Second, against ERA5, a separate European record. Third, for rainfall, against CHIRPS, which works at about 5 km. If any check fails, we say the evidence is mixed.",
+  "m_checks": "A result that passes is tested further. First, without 1983 and 1991–1993, when haze from El Chichón and Pinatubo cooled the planet while El Niño was also around. Second, against ERA5, a separate European record. Third, for rainfall, against CHIRPS, which works at about 5 km. If any check fails, we say the evidence is mixed. A few NASA rainfall months are plainly wrong, so we leave out any that is over three times ERA5, CHIRPS and NASA's own median for that month, and over 300 mm above the first two. Each city page lists them.",
   "m_trend_h": "Trends",
   "m_trend": "City trends use the Theil–Sen slope, which single odd years cannot easily distort. The 95% range is widened when one year resembles the next. Rainfall trends must also hold from 1988 on, because of a known jump in NASA's source data in 1987. The trend counts as confirmed only if ERA5's is clear, in the same direction, and between half and twice the size. For rainfall, CHIRPS must pass the same check. If a nearby station with 30 full years disagrees, a clear trend becomes “mixed”: for rainfall, in direction or by more than a factor of two; for temperature, in direction only, because cities warm faster than the area around them.",
   "m_patterns_h": "Other climate patterns",
@@ -307,5 +307,6 @@
   "m_emissions_h": "City emissions",
   "m_emissions": "Emissions come from Climate TRACE for the urban area that contains the city centre, for the latest year with all 12 months. They are modelled from satellites and other records, not measured. We check that the industries add up to the total, and show nothing if they do not.",
   "m_credit_chirps": "Finer rainfall: Climate Hazards Center Infrared Precipitation with Stations version 3 (CHIRPS3), University of California, Santa Barbara.",
-  "m_credit_trace": "City emissions: Climate TRACE Emissions Inventory, climatetrace.org. Urban areas: GHSL Functional Urban Areas, European Commission Joint Research Centre."
+  "m_credit_trace": "City emissions: Climate TRACE Emissions Inventory, climatetrace.org. Urban areas: GHSL Functional Urban Areas, European Commission Joint Research Centre.",
+  "nasa_removed": "NASA rainfall months left out as errors, because they were far above ERA5, CHIRPS and NASA's own usual value: {n} ({months})."
 }

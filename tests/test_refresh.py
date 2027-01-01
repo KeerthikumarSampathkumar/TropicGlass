@@ -63,7 +63,7 @@ def test_era5_stops_at_the_limit_and_resumes(tmp_path, monkeypatch):
     for c in cities:
         save_fetch(paths.raw / "power" / f"{c['id']}.json", source="power", url="u", data_through="2025-12", data={}, lat=c["lat"], lon=c["lon"])
     asked = []
-    monkeypatch.setattr(refresh.era5, "fetch", lambda url, c, end: (asked.append(c["id"]), ({}, f"{end}-12"))[1])
+    monkeypatch.setattr(refresh.era5, "fetch", lambda url, c, end, *start: (asked.append(c["id"]), ({}, f"{end}-12"))[1])
     for _ in range(3):
         refresh.fetch_era5({"url": "u"}, cities, paths, refresh.Report(None), limit=2, pause=0)
     assert asked == [c["id"] for c in cities]
@@ -73,3 +73,42 @@ def test_demo_files_are_all_marked(tmp_path):
     make(tmp_path)
     files = list((tmp_path / "data").rglob("*.json"))
     assert len(files) > 3 and all(json.loads(f.read_text())["demo"] for f in files)
+
+
+def test_era5_asks_only_for_new_months_of_a_known_city(tmp_path, monkeypatch):
+    paths, city = Paths(tmp_path / "raw", tmp_path / "public"), load_cities()[0]
+    at = dict(lat=city["lat"], lon=city["lon"])
+    months = {f"2025-{m:02d}": 1.0 for m in range(1, 13)}
+    save_fetch(paths.raw / "era5" / f"{city['id']}.json", source="era5", url="u", data_through="2025-12", data=dict(temp=months, rain=months), **at)
+    save_fetch(paths.raw / "power" / f"{city['id']}.json", source="power", url="u", data_through="2026-02", data={}, **at)
+    asked = []
+
+    def fake(url, c, end, start="all"):
+        asked.append(start)
+        new = {"2025-06": 2.0, "2026-01": 3.0, "2026-02": 3.0}
+        return dict(temp=new, rain=new), "2026-02"
+
+    monkeypatch.setattr(refresh.era5, "fetch", fake)
+    refresh.fetch_era5({"url": "u"}, [city], paths, refresh.Report(None), limit=0, pause=0)
+    d = read(paths.raw / "era5" / f"{city['id']}.json")
+    assert asked == ["2025-06"] and d["data_through"] == "2026-02"
+    assert d["data"]["temp"] == {**{f"2025-{m:02d}": 1.0 for m in range(1, 6)}, "2025-06": 2.0, "2026-01": 3.0, "2026-02": 3.0}
+    refresh.fetch_era5({"url": "u"}, [city], paths, refresh.Report(None), limit=0, pause=0)
+    assert len(asked) == 1
+
+
+def test_a_garbled_nasa_answer_is_asked_for_again_and_explained(tmp_path, monkeypatch):
+    paths, city, calls, report = Paths(tmp_path / "raw", tmp_path / "public"), load_cities()[0], [], refresh.Report(None)
+
+    def fake(url, c):
+        calls.append(1)
+        if len(calls) != 2:
+            raise BadData("NASA POWER: implausible value")
+        return dict(temp={"2025-12": 1.0}, rain={"2025-12": 1.0}), "2025-12", {}
+
+    monkeypatch.setattr(refresh.power, "fetch", fake)
+    refresh.fetch_power({"url": "u"}, [city], paths, report, pause=0)
+    assert report.sources["power"]["ok"] is True
+    monkeypatch.setattr(refresh.power, "fetch", lambda *a: (_ for _ in ()).throw(BadData("implausible value")))
+    refresh.fetch_power({"url": "u"}, [city], paths, report, pause=0)
+    assert "implausible value" in report.sources["power"]["error"]

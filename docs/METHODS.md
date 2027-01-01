@@ -37,6 +37,8 @@ For each city, variable and 3-month season:
 
 **Third dataset, rainfall only.** [CHIRPS v3](https://www.chc.ucsb.edu/data/chirps3) works at about 5 km instead of 55 km. Once its record is complete, it must pass the same check as ERA5, or the result becomes "mixed". We read the World Food Programme's public copy, because the producer's server often refuses automated downloads, and add its three ten-day maps into each month. It is partly built from rain gauges, so it is not independent of the stations below.
 
+**Broken NASA months.** NASA gives 737 mm for Manila in February 2020, where ERA5 and CHIRPS both show about 3 mm or less. A rainfall month is left out when it is over three times ERA5, CHIRPS and NASA's own median for that calendar month, and over 300 mm above both of the others. Real extremes stay: Guayaquil's 2026 El Niño rain is far above normal in CHIRPS too. The rule only removes values that are too high, and it needs the full CHIRPS record. Each city page lists the months removed.
+
 ## Trends
 
 Theil–Sen slope over full years, at least 30 of them. The 95% interval is widened by √((1+r)/(1−r)), where r is the lag-1 autocorrelation when positive. ERA5 must show a clear trend in the same direction, between half and twice the size. Rainfall trends must also keep their direction and half their size from 1988 on, because [MERRA-2 rainfall has a jump in 1987](https://gs6101-gmao.gsfc.nasa.gov/science-snapshots/merra-2-global-precipitation-time-series). Trends are not corrected for the number of cities.

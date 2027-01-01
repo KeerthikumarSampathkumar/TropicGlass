@@ -37,7 +37,7 @@ export interface Station {
 export interface CityFile {
   demo?: boolean; city: City; power: Meta & { cell_elevation_m: number | null }; era5: Meta | null; ghcn?: Meta | null; chirps?: Meta | null;
   emissions?: (Meta & { area: { id: string; name: string }; year: number; total: number; sectors: Record<string, number> }) | null; volcanic_years: number[];
-  rain: { trend: Trend; seasons: SeasonRow[]; patterns: Pattern[]; station?: Station | null };
+  rain: { removed?: string[]; trend: Trend; seasons: SeasonRow[]; patterns: Pattern[]; station?: Station | null };
   temp: { calibration?: { to: 'station' | 'era5'; shift: number; n: number }; trend: Trend; seasons: SeasonRow[]; patterns: Pattern[]; station?: Station | null };
 }
 export interface GlobeFile {

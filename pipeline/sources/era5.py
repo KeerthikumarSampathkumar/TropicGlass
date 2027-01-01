@@ -38,8 +38,8 @@ def parse(payload: dict) -> tuple[dict, str]:
     return data, min(max(data["temp"]), max(data["rain"]))
 
 
-def fetch(base: str, city: dict, end_year: int):
-    r = http.get(base, dict(latitude=city["lat"], longitude=city["lon"], start_date=f"{START}-01-01",
+def fetch(base: str, city: dict, end_year: int, start: str = f"{START}-01"):
+    r = http.get(base, dict(latitude=city["lat"], longitude=city["lon"], start_date=f"{start}-01",
                             end_date=f"{end_year}-12-31", daily="temperature_2m_mean,precipitation_sum",
                             timezone="GMT", models="era5"), timeout=180)
     return parse(r.json())

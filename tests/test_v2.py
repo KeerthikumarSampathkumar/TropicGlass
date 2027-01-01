@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from pipeline import refresh
-from pipeline.analyse import calibrate, city_trend, compare_seasons, station_links
+from pipeline.analyse import broken_nasa_months, calibrate, city_trend, compare_seasons, station_links
 from pipeline.config import Paths
 from pipeline.seasons import SEASONS
 from pipeline.sources import chirps, trace
@@ -152,3 +152,12 @@ def test_a_third_dataset_can_only_weaken():
     assert get(None) == "signal" and get(make(1)) == "signal" and get(make(0)) == "mixed"
     assert compare_seasons(make(0), "rain", phase, [], make(0), roni, make(1))[6]["link"]["status"] == "no_signal"
     assert station_links(dict(data=a), "rain", roni)[6]["status"] == "signal"
+
+
+def test_broken_nasa_months_need_everyone_to_disagree():
+    usual = {m: 2.0 for m in MONTHS}
+    nasa = usual | {"2020-02": 25.0}
+    assert broken_nasa_months(nasa, usual, usual) == ["2020-02"]
+    assert broken_nasa_months(nasa, usual, usual | {"2020-02": 22.0}) == []  # a real flood
+    wet = {m: 25.0 for m in MONTHS}
+    assert broken_nasa_months(wet, usual, usual) == []  # NASA is always wetter here: a bias, not an error

@@ -1,6 +1,8 @@
 """Turn fetched data into the per-city results the site shows."""
 from __future__ import annotations
 
+from statistics import median
+
 from . import stats
 from .seasons import SEASONS, annual, days, seasonal
 
@@ -207,6 +209,24 @@ def impossible_months(rain, power, era5) -> list[str]:
     return out
 
 
+def broken_nasa_months(power, era5, chirps) -> list[str]:
+    """NASA rainfall months that two other datasets and NASA's own record all contradict.
+
+    Over three times ERA5, CHIRPS and NASA's median for that calendar month, and
+    over 300 mm above both of the others.
+    """
+    usual = {}
+    for m, v in power.items():
+        usual.setdefault(m[5:], []).append(v)
+    out = []
+    for m, v in power.items():
+        if m in era5 and m in chirps:
+            top = max(era5[m], chirps[m])
+            if v > 3 * top and (v - top) * days(m) > 300 and v > 3 * median(usual[m[5:]]):
+                out.append(m)
+    return out
+
+
 def screen_station(station: dict | None, power, era5) -> dict | None:
     """Drop impossible months. Drop the whole station if it has many: smaller errors
     of the same kind are then likely, and we could not see them."""
@@ -327,6 +347,8 @@ def calibrate(temp: dict[str, float], station: dict | None, era5: dict | None) -
 
 
 def analyse_city(city, power, era5, enso_rows, indices, volcano_years, stations=None, chirps=None) -> dict:
+    broken = broken_nasa_months(power["rain"], era5["rain"], chirps) if era5 and chirps else []
+    power = dict(power, rain={m: v for m, v in power["rain"].items() if m not in broken})
     phases, roni = by_season(enso_rows, "phase"), by_season(enso_rows, "roni")
     result = dict(city=city)
     for v in ("temp", "rain"):
@@ -352,6 +374,7 @@ def analyse_city(city, power, era5, enso_rows, indices, volcano_years, stations=
         )
         if calibration:
             result[v]["calibration"] = calibration
+    result["rain"]["removed"] = broken
     return result
 
 
