@@ -68,5 +68,17 @@
     "name": "Climate TRACE city emissions",
     "terms": "CC BY 4.0",
     "terms_url": "https://climatetrace.org/terms"
+  },
+  "water": {
+    "url": "https://download.csr.utexas.edu/outgoing/grace/RL0603_mascons/CSR_GRACE_GRACE-FO_RL0603_Mascons_all-corrections.nc",
+    "name": "GRACE and GRACE-FO stored water (University of Texas CSR, RL06.3)",
+    "terms": "Free to use; acknowledgement and citation asked for",
+    "terms_url": "https://www2.csr.utexas.edu/grace/RL06_mascons.html"
+  },
+  "forest": {
+    "url": "https://raw.githubusercontent.com/datasets/tree-cover-loss/main/data/by-country.csv",
+    "name": "Tree cover loss by country (University of Maryland and Global Forest Watch, through DataHub)",
+    "terms": "CC BY 4.0",
+    "terms_url": "https://github.com/datasets/tree-cover-loss"
   }
 }

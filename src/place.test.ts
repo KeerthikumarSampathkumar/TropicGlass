@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test, vi } from 'vitest';
-import { brokenMonths, coordinates, getJson, lean, lookup, parseEra5, parseMonths, parsePower, parseWeeks, placeHref, readHref, regionOf, Busy, type Projections } from './place';
+import { brokenMonths, cellAt, coordinates, getJson, lean, lookup, parseEra5, parseMonths, parsePower, parseWeeks, placeHref, readHref, regionOf, Busy, type Projections } from './place';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -96,4 +96,13 @@ test('broken NASA months are caught, and a real flood is kept', () => {
   const era5 = { ...rain, '2020-08': 3.4, '2019-08': 1 };
   expect(brokenMonths({ ...rain, '2020-08': 15, '2019-08': 130 }, era5)).toEqual(['2019-08']);
   expect(brokenMonths({ ...rain, '2019-08': 130 }, {})).toEqual([]); // nothing to check against
+});
+
+test('cells match the ones the pipeline numbers, and islands borrow the nearest', () => {
+  const id = (lat: number, lon: number) => Math.floor((90 - lat) / 2) * 180 + Math.floor((lon + 180) / 2);
+  const cells = [id(10.66, 77.01), id(-18.1, 178.4), id(40.7, -74)];
+  expect(cellAt(cells, { lat: 10.1, lon: 76.2 })).toBe(0);
+  expect(cellAt(cells, { lat: -17.5, lon: 177.4 })).toBe(1); // next cell along
+  expect(cellAt(cells, { lat: -17, lon: -179.9 })).toBe(1); // across the date line
+  expect(cellAt(cells, { lat: 0, lon: 0 })).toBeNull();
 });

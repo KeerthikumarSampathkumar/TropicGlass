@@ -10,6 +10,7 @@ import en from '../locales/en.json';
 import { picture, shareButtons } from '../share';
 import type { Place } from '../place';
 import { ahead } from './ahead';
+import { land as landAndWater } from './land';
 import { missing } from './shared';
 
 const EVENTS: EventPhase[] = ['el_nino', 'la_nina'];
@@ -260,7 +261,7 @@ export function render(file: CityFile, where: Place, notice: HTMLElement | null 
       h('div', { class: 'tabs', role: 'group', 'aria-label': t('variable_label') }, ...tabs), found, h('p', { class: 'soft small' }, t('gridded_short')),
       notice,
       shareButtons(file.live ? place.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-') : place.id, () => picture(place.name, land, findings(place.name, now, file[now].seasons).head, file[now].seasons, now))), disc),
-  body,
+  body, landAndWater(where),
   h('section', {}, h('h2', {}, t('about_data')),
     h('p', {}, t('city_context', { start: years[0]?.[0] ?? '–', end: monthYear(file.power.data_through), city: place.name }), ' ', t('gridded_note'),
       up !== null && up !== undefined && ` ${t('elevation_note', { m: num(up, 0) })}`),

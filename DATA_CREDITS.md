@@ -31,6 +31,12 @@ Checked on 31 December 2026. None of these organisations has endorsed this proje
 
 **Forecasts (CC BY 4.0):** ECMWF and national weather services, through [Open-Meteo](https://open-meteo.com). Free for non-commercial use.
 
+**Past forecasts and ERA5 for the track record:** Generated using Copernicus Climate Change Service information (1993 to 2017), from ECMWF, through Planette on the AWS Registry of Open Data ([forecasts](https://registry.opendata.aws/planette_c3s_seasonal_forecast_data/), [ERA5](https://registry.opendata.aws/planette_era5_reanalysis/)). Neither the European Commission nor ECMWF is responsible for any use of it.
+
+**Stored water:** CSR GRACE and GRACE-FO RL06.3 Mascon Solutions, downloaded from https://www2.csr.utexas.edu/grace. Save, H., Bettadpur, S., and Tapley, B. D. (2016), https://doi.org/10.1002/2016JB013007. Save, H. (2020), https://doi.org/10.15781/cgq9-nh24.
+
+**Tree cover loss (CC BY 4.0):** Hansen, M. C., et al. (2013), High-Resolution Global Maps of 21st-Century Forest Cover Change (Hansen/UMD/Google/USGS/NASA), through Global Forest Watch and [DataHub](https://github.com/datasets/tree-cover-loss).
+
 **Place names (CC BY 4.0):** [GeoNames](https://www.geonames.org), through Open-Meteo.
 
 **Indicators of Global Climate Change:** Forster, P. M., et al. (2026). Indicators of Global Climate Change 2025. Earth System Science Data, 18, 3889–3933. https://doi.org/10.5194/essd-18-3889-2026. Data: Smith, C., et al., https://doi.org/10.5281/zenodo.20499280.

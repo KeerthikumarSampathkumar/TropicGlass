@@ -1,6 +1,6 @@
 // Finding any place on Earth and fetching its data, straight from the reader's
 // browser. Nothing goes through a server of ours, because there is none.
-import type { Variable } from './data';
+import { load, type StatusFile, type Variable } from './data';
 import { daysIn, monthKey, type Series } from './analyse';
 import { lang } from './i18n';
 import { quantile } from './stats';
@@ -121,7 +121,9 @@ async function remember<T>(key: string, make: () => Promise<T>): Promise<T> {
 
 export const nasa = (p: Place, today = new Date()) => remember(`nasa ${p.lat} ${p.lon}`, async (): Promise<History> => {
   let last: unknown;
-  for (const end of [today.getUTCFullYear() - 1, today.getUTCFullYear() - 2]) { // early in January the newest year may not exist yet
+  // The last monthly refresh found out which year NASA offers, so ask for that one first.
+  const known = Number((await load<StatusFile>('status'))?.sources.power?.data_through?.slice(0, 4)) || today.getUTCFullYear() - 1;
+  for (const end of [known, known - 1]) {
     const url = `https://power.larc.nasa.gov/api/temporal/monthly/point?parameters=T2M,PRECTOTCORR&community=AG&format=JSON&latitude=${p.lat}&longitude=${p.lon}&start=1981&end=${end}`;
     try { return { ...parsePower(await getJson(url)), url }; } catch (e) { last = e; }
   }
@@ -221,3 +223,22 @@ function inside([x, y]: [number, number], ring: [number, number][]): boolean {
 export const regionOf = (regions: Region[], p: { lat: number; lon: number }) => regions.find((r) => r.rings.some((ring) => inside([p.lon, p.lat], ring))) ?? null;
 
 export { monthKey };
+
+// ---- Two-degree cells, shared by the track record and stored water ----
+
+/** The cell a point is in, or the nearest one with figures up to 300 km away, for coasts and small islands. */
+export function cellAt(cells: number[], p: { lat: number; lon: number }): number | null {
+  const own = cells.indexOf(Math.min(89, Math.floor((90 - p.lat) / 2)) * 180 + Math.floor(((p.lon + 180) % 360) / 2));
+  if (own >= 0) return own;
+  let best: number | null = null;
+  let least = 300;
+  cells.forEach((c, i) => {
+    const d = km(p, { lat: 89 - 2 * Math.floor(c / 180), lon: -179 + 2 * (c % 180) });
+    if (d < least) [best, least] = [i, d];
+  });
+  return best;
+}
+
+/** [times it leaned, % right, % right by always saying the same, verdict: 2 better, 1 unclear, -1 worse, 0 too few] */
+type Scores = [number, number, number, number][];
+export interface TrackRecord { years: [number, number]; members: number; cells: number[]; temp_near: Scores; temp_far: Scores; rain_near: Scores; rain_far: Scores }

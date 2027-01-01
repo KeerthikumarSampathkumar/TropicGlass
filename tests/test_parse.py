@@ -75,13 +75,13 @@ def test_power_falls_back_a_year_in_early_january(monkeypatch):
 
     def fake(url, params):
         asked.append(params["end"])
-        if params["end"] == 2026:
+        if params["end"] >= 2026:
             raise requests.HTTPError(response=R())
         return R()
 
     monkeypatch.setattr(power.http, "get", fake)
     power.fetch("u", {"lat": 0, "lon": 0}, date(2027, 1, 3))
-    assert asked == [2026, 2025]
+    assert asked == [2027, 2026, 2025]
 
 
 def test_era5_leaves_out_months_with_missing_days():

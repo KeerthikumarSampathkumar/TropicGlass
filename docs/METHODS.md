@@ -95,8 +95,25 @@ Both show each season against the same season's 1991–2020 average, which needs
 - **10 days:** Open-Meteo's choice of national weather models.
 - **6 weeks:** ECMWF extended range. The chance is the share of runs above the model's own weekly average.
 - **Months:** ECMWF SEAS5. The average run's departure is the published one. Each run's departure is its monthly total minus the mean of all runs, plus the published departure. Months not covered in full, or by fewer than 20 runs, are dropped.
-- **Lean:** temperature needs 70% of runs on one side. Rain needs 60% for wetter and 20% or fewer for drier, because rainfall is skewed and ordinary periods fall below the average more often than not. These limits are our choice. We have not measured how often the forecasts come true.
+- **Lean:** temperature needs 70% of runs on one side. Rain needs 60% for wetter and 20% or fewer for drier, because rainfall is skewed and ordinary periods fall below the average more often than not. These limits are our choice.
 - **To 2100:** IPCC AR6 Atlas averages for 58 regions, 1995–2014 baseline, scenarios SSP1-2.6, SSP2-4.5 and SSP3-7.0. Median and 10th to 90th percentile across 29 models for temperature and 27 for rainfall (26 to 29 by period). A rainfall direction is named only when 80% of models agree. Models are not weighted, so the top of the range may be too high. Ocean regions use averages that are mostly sea.
+
+## Forecast track record
+
+`scripts/track_record.py`, run by hand with the **Forecast track record** workflow, writes `public/track-record.json`.
+
+- **Forecasts:** ECMWF SEAS5 past runs at 1 degree, started each month from 1993 to 2016, 10 of 25 runs, months 2 to 6 of each run. Month 2 is the first full month the site shows.
+- **Truth:** ERA5 monthly means. Both are averaged into 2-degree cells with land, 60S to 76N.
+- **Rule:** the same lean limits as the site. Each year is compared with the average of the other 23.
+- **Guessing:** always giving one answer, and being right as often as that calendar month is above, or below, its average. Rain is skewed, so this is often not 50%.
+- **Verdict:** better only if the gain over guessing stays above zero in 95% of 1,000 re-draws of whole years, and there are at least 30 leans. With no real skill, under 7% of test areas passed in `tests/test_land.py`.
+- **Limits:** part of the temperature skill is steady warming. Ten runs give rougher chances than today's 51. The archive may hold a slightly different release of SEAS5 from today's.
+
+## Stored water and tree cover
+
+- **Water:** CSR GRACE RL06.3 mascons. Land within 250 km is averaged, weighted by area. The mean for each calendar month is removed. Years need eight months. The trend is the same Theil-Sen method as elsewhere. Places with under 80,000 km2 of land in reach are left out. One record only, so no second check.
+- **Tree cover loss:** by country, at 30% canopy. Disputed areas that the source lists separately are left out.
+- Neither is compared with rainfall or El Niño, and neither feeds any other result.
 
 ## Known weaknesses
 

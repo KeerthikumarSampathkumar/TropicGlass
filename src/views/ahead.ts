@@ -3,7 +3,7 @@ import type { Variable } from '../data';
 import { dataTable, h, link } from '../dom';
 import { monthYear, num, range, signed, unit } from '../format';
 import { lang, t, type Key } from '../i18n';
-import { Busy, days, lean, months, regionOf, weeks, type Day, type Month, type Place, type Projections, type Scenario, type Week } from '../place';
+import { Busy, cellAt, days, lean, months, regionOf, weeks, type Day, type Month, type Place, type Projections, type Scenario, type TrackRecord, type Week } from '../place';
 
 const day = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, { timeZone: 'UTC', ...o }).format(new Date(`${iso}T00:00Z`));
 const word = (v: Variable, up: boolean) => t(up ? (v === 'rain' ? 'wetter' : 'warmer') : v === 'rain' ? 'drier' : 'cooler');
@@ -42,6 +42,22 @@ function monthly(m: Month[], v: Variable): HTMLElement[] {
         h('span', { class: 'soft small wide' }, t('ahead_month_line', { v: signed(o.shift, d) + u, range: range(o, d, u), usual: num(o.usual, d) + u, p: num(o.chance, 0), n: o.runs, word: word(v, true) })));
     })),
   ];
+}
+
+/** How often past runs of the same model were right here. Shows nothing if the scores are not there yet. */
+function trackRecord(p: Place, v: Variable): HTMLElement {
+  const box = h('div', { class: 'record' });
+  void once('record', () => fetch(`${import.meta.env.BASE_URL}track-record.json`).then((r) => (r.ok ? (r.json() as Promise<TrackRecord>) : null)).catch(() => null)).then((d) => {
+    const at = d && cellAt(d.cells, p);
+    if (!d || at === null) return;
+    box.append(h('h4', {}, t('record_title')), h('ul', { class: 'ranges' }, ...(['near', 'far'] as const).map((k) => {
+      const [n, right, guess, verdict] = d[`${v}_${k}`][at]!;
+      const say = ({ 2: 'record_better', 1: 'record_unclear', [-1]: 'record_worse', 0: 'record_few' } as Record<number, Key>)[verdict]!;
+      return h('li', {}, h('span', {}, t(`record_${k}`)), h('span', { class: verdict === 2 ? 'name' : 'soft' }, t(say)),
+        h('span', { class: 'soft small wide' }, t(verdict === 0 ? 'record_few_line' : 'record_line', { right, guess, n })));
+    })), h('p', { class: 'soft small' }, t(`record_note_${v}`, { start: d.years[0], end: d.years[1] })));
+  });
+  return box;
 }
 
 const SCENARIOS: Scenario[] = ['ssp126', 'ssp245', 'ssp370'];
@@ -92,7 +108,7 @@ export function ahead(p: Place, v: Variable): HTMLElement {
   return h('section', { class: 'ahead' }, h('h2', {}, t('ahead_title')), h('p', {}, t('ahead_intro')),
     part(`days ${at}`, 'ahead_days_title', () => days(p), (x) => empty(x, () => [daily(x), h('p', { class: 'note' }, t('ahead_days_note'))])),
     part(`weeks ${at}`, 'ahead_weeks_title', () => weeks(p), (x) => empty(x, () => [weekly(x, v), h('p', { class: 'note' }, t(`ahead_weeks_note_${v}`))]), false),
-    part(`months ${at}`, 'ahead_months_title', () => months(p), (x) => empty(x, () => [...monthly(x, v), h('p', { class: 'note' }, t('ahead_months_note')),
+    part(`months ${at}`, 'ahead_months_title', () => months(p), (x) => empty(x, () => [...monthly(x, v), trackRecord(p, v), h('p', { class: 'note' }, t('ahead_months_note')),
       dataTable(t('show_table'), [t('ahead_month'), t('ahead_usual'), t('ahead_shift'), t('ahead_low'), t('ahead_high')], x.map((m) => [monthYear(m.month), ...[m[v].usual].map((k) => num(k, v === 'rain' ? 0 : 1)), ...[m[v].shift, m[v].low, m[v].high].map((k) => signed(k, v === 'rain' ? 0 : 1))]))])),
     part('ipcc', 'ahead_long_title', projections, (x) => longTerm(x, p, v)));
 }

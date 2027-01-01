@@ -19,10 +19,10 @@ from . import http
 from .analyse import analyse_city, globe_entry, round_floats, screen_station, volcanic_years
 from .config import DEFAULT_PATHS, Paths, load_cities, load_sources
 from .phases import classify
-from .sources import chirps, enso, era5, ghcn, igcc, indices, power, trace
+from .sources import chirps, enso, era5, forest, ghcn, igcc, indices, power, trace, water
 from .store import SCHEMA_VERSION, BadData, now, read, save_fetch, write
 
-ALL = ("roni", "oni", "dmi", "nao", "sam", "igcc", "power", "era5", "ghcn", "chirps", "trace")
+ALL = ("roni", "oni", "dmi", "nao", "sam", "igcc", "power", "era5", "ghcn", "trace", "forest", "water", "chirps")
 # The first release of refresh.yml named every source it knew. Treat that list as "all",
 # so sources added since are fetched without editing the workflow.
 FIRST_RELEASE = {"roni", "oni", "dmi", "nao", "sam", "igcc", "power", "era5"}
@@ -48,8 +48,8 @@ class Report:
 
 def fetch_single(key: str, src: dict, paths: Paths) -> None:
     url = src["url"]
-    if key == "igcc":
-        data, through = igcc.fetch(url)
+    if key in ("igcc", "forest"):
+        data, through = (igcc if key == "igcc" else forest).fetch(url)
     else:
         text = http.get(url).text
         if key in ("roni", "oni"):
@@ -163,6 +163,20 @@ def fetch_chirps(src, cities, paths, report, minutes: float) -> None:
         print(f"CHIRPS: {left} months still to read. Run again to finish.")
 
 
+def fetch_water(src, paths, report) -> None:
+    path = paths.raw / "water.json"
+    try:
+        old = read(path)
+        got = water.fetch(src["url"], old and old["stamp"])
+        if got:
+            data, through, stamp = got
+            save_fetch(path, source="water", url=src["url"], data_through=through, data=data, stamp=stamp)
+    except Exception as e:  # a broken map file can fail in many ways, and none may stop the refresh
+        report.note("water", e)
+        return
+    report.note("water")
+
+
 def fetch_trace(src, cities, paths, report, pause=0.5) -> None:
     where = lambda c: paths.raw / "trace" / f"{c['id']}.json"
     known = {}
@@ -201,7 +215,7 @@ def fetch_trace(src, cities, paths, report, pause=0.5) -> None:
 def build(cities: list[dict], paths: Paths, sources: dict, report: Report, demo: bool = False) -> None:
     """Rebuild public/data from data/raw. Needs no network."""
     pub, flag = paths.public, ({"demo": True} if demo else {})
-    raw = {k: read(paths.raw / f"{k}.json") for k in ("roni", "oni", "dmi", "nao", "sam", "igcc", "chirps")}
+    raw = {k: read(paths.raw / f"{k}.json") for k in ("roni", "oni", "dmi", "nao", "sam", "igcc", "chirps", "forest", "water")}
 
     def meta(f: dict | None) -> dict | None:
         return f and {k: f[k] for k in ("url", "fetched_at", "data_through")}
@@ -224,6 +238,9 @@ def build(cities: list[dict], paths: Paths, sources: dict, report: Report, demo:
     index_data = {k: raw[k]["data"] for k in ("dmi", "nao", "sam") if raw[k]}
     if index_data:  # the site tests any town in the reader's browser, and needs these for it
         write(pub / "indices.json", dict(schema_version=SCHEMA_VERSION, **flag, data=index_data))
+    for key in ("forest", "water"):
+        if raw[key]:
+            write(pub / f"{key}.json", dict(schema_version=SCHEMA_VERSION, **flag, **meta(raw[key]), **raw[key]["data"]))
     listing, globe, counts = [], [], {"power": 0, "era5": 0, "ghcn": 0, "chirps": 0, "trace": 0}
     keep = {f"{c['id']}.json" for c in cities}
     for old in (pub / "cities").glob("*.json"):
@@ -298,6 +315,8 @@ def main(argv=None) -> None:
             fetch_power(sources[key], cities, paths, report)
         elif key == "chirps":
             fetch_chirps(sources[key], cities, paths, report, args.chirps_minutes)
+        elif key == "water":
+            fetch_water(sources[key], paths, report)
         elif key == "trace":
             fetch_trace(sources[key], cities, paths, report)
         elif key == "ghcn":

@@ -52,14 +52,15 @@ def parse(payload: dict) -> tuple[dict, str, dict]:
 
 
 def fetch(base: str, city: dict, today: date | None = None):
-    """Ask for data to the end of last year; early in January that may not exist yet."""
+    """Ask for this year so far, then fall back: NASA may not offer an unfinished year yet."""
     year = (today or date.today()).year
-    for end in (year - 1, year - 2):
+    for end in (year, year - 1, year - 2):
         try:
             r = http.get(base, dict(parameters="T2M,PRECTOTCORR", community="AG", format="JSON",
                                     latitude=city["lat"], longitude=city["lon"], start=START, end=end))
             return parse(r.json())
-        except requests.HTTPError as e:
-            if end == year - 2 or e.response.status_code not in (400, 422):
+        except (requests.HTTPError, BadData) as e:
+            refused = isinstance(e, BadData) or e.response.status_code in (400, 422)
+            if end == year - 2 or not refused or (isinstance(e, BadData) and end < year):
                 raise
     raise AssertionError("unreachable")

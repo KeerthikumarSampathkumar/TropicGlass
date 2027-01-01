@@ -1,6 +1,6 @@
 # Version 2 research: groundwater and forests
 
-Research only. Nothing here is built. Checked on 31 December 2026.
+Built on 1 January 2027: stored water around each place (CSR GRACE) and tree cover loss by country. The notes below are the original research. Still open: groundwater on its own, loss by cause, and a specialist's reading of the wording.
 
 ## Groundwater
 
